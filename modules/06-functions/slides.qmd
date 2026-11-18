@@ -1,0 +1,30 @@
+---
+title: "06 · How a Function Call Works"
+subtitle: "Part A — Foundations"
+---
+
+## The SolidWorks analogy
+
+::: {.analogy}
+Opening up the library feature: what happens inside when it rebuilds.
+:::
+
+## In this module
+
+- Recap: functions as formulas (module 01). Now we open the black box
+- **The call stack**: each call gets its own frame (animated with `memviz`)
+- Scope: local vs. global, and why a function can't see your variables
+- Arguments: positional, keyword and default values
+- Pure functions vs. side effects (sets up module 07: what happens when you pass a list)
+
+## Pattern for each concept {.small}
+
+1. **Analogy** slide (SolidWorks)
+2. **Predict**: show code, students guess the result
+3. **Run**: step-through with `memviz` (see modules 01 & 07)
+4. **Investigate / Modify**: live `{pyodide}` cell
+5. **Make**: small exercise
+
+::: {.notes}
+Stub. Build out following the pattern in modules 01 and 07. Reuse the stack-frame diagrams from 07's "By value (C)" for the first call-stack walkthrough.
+:::

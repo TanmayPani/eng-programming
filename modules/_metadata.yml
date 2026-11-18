@@ -1,0 +1,16 @@
+# Shared settings for every module deck.
+format:
+  live-revealjs:
+    theme: [default, ../theme.scss]
+    css: ../src/memviz/memviz.css
+    slide-number: c/t
+    navigation-mode: linear
+    width: 1280
+    height: 720
+    transition: none
+    auto-animate-duration: 0.6
+    code-line-numbers: true
+    highlight-style: github
+    preview-links: auto
+    embed-resources: false
+    footer: "[← Course map](../../index.html) · Code for CAD Engineers"

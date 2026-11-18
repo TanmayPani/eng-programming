@@ -1,0 +1,307 @@
+---
+title: "01 · The Notional Machine & First Functions"
+subtitle: "Part A — Foundations"
+pyodide:
+  packages: []
+---
+
+```{python}
+#| include: false
+from memviz import Diagram, Step, slides
+
+def mem(**vals):
+    """Flat memory: one frame called 'memory', addresses shown."""
+    hl = vals.pop("_hl", ())
+    d = Diagram(heap=False, stack_title="Memory", width=420)
+    f = d.frame("memory")
+    for i, (k, v) in enumerate(vals.items()):
+        f.var(k, v, addr=f"0x{0x1000 + 8 * i:04x}", highlight=k in hl)
+    return d
+```
+
+## A program is a feature tree for computation
+
+:::: {.columns}
+::: {.column width="45%"}
+**SolidWorks rebuild**
+
+1. Sketch1
+2. Boss-Extrude1 ← uses Sketch1
+3. Fillet1 ← uses an edge of Boss-Extrude1
+4. Pattern1 ← repeats Fillet1
+:::
+::: {.column width="55%"}
+**A program**
+
+```python
+length = 120          # 1
+width  = 40           # 2
+area   = length*width # 3  uses 1 and 2
+print(area)           # 4
+```
+:::
+::::
+
+::: {.analogy}
+Both run **top to bottom**, and each step can use only what was built before it.
+:::
+
+## The machine we program, simplified
+
+```{mermaid}
+%%| fig-width: 9
+%%{init: {"themeVariables": {"fontSize": "26px"}}}%%
+flowchart LR
+  P["Program<br/>(list of instructions)"] -->|next instruction| C["CPU<br/>does one thing at a time"]
+  C <-->|read / write| M["Memory<br/>numbered boxes"]
+```
+
+- **Memory** is a long row of numbered boxes, and each box's number is its *address*.
+- A **variable** is a *name* we stick on a box.
+- The **CPU** runs one instruction, then the next one, and nothing more.
+
+::: {.notes}
+This "notional machine" is the mental model we'll reuse in every module. Research on how novices learn programming finds that most misconceptions come from runtime state they can't see, so we make that state visible every time.
+:::
+
+```{python}
+#| output: asis
+CODE = """
+length = 120
+width  = 40
+area   = length * width
+length = 150
+"""
+print(slides("Tracing a program", CODE, "python", [
+    Step("1", mem(length=120, _hl={"length"}),
+         "A box gets the label `length` and holds 120."),
+    Step("2", mem(length=120, width=40, _hl={"width"}),
+         "A second box."),
+    Step("3", mem(length=120, width=40, area=4800, _hl={"area"}),
+         "The CPU *reads* both boxes, multiplies them, and *writes* the result."),
+    Step("4", mem(length=150, width=40, area=4800, _hl={"length"}),
+         "**`area` is still 4800.** Assignment is not an equation."),
+]))
+```
+
+## Assignment ≠ equation
+
+:::: {.columns}
+::: {.column}
+**SolidWorks equations** are *live*: change `D1` and everything that depends on it updates on rebuild.
+:::
+::: {.column}
+**`=` in code** means: *evaluate the right-hand side **now**, and store the result in the box on the left.*
+
+Later changes to the inputs don't flow through.
+:::
+::::
+
+::: {.analogy}
+Read `area = length * width` as "**area ← length × width**".
+:::
+
+## Predict {.smaller}
+
+::: {.predict}
+What do `a` and `b` hold at the end?
+:::
+
+```python
+a = 3
+b = 7
+a = b
+b = a
+```
+
+```{python}
+#| output: asis
+SWAP = """
+a = 3
+b = 7
+a = b
+b = a
+"""
+print(slides("Swap, attempt 1", SWAP, "python", [
+    Step("1-2", mem(a=3, b=7), ""),
+    Step("3", mem(a=7, b=7, _hl={"a"}), "The 3 is **overwritten**, so it's gone."),
+    Step("4", mem(a=7, b=7, _hl={"b"}), "Both are 7. Order matters, just like the feature tree."),
+]))
+```
+
+## Fix: save it before you overwrite it
+
+:::: {.columns}
+::: {.column}
+```python
+a = 3
+b = 7
+tmp = a     # keep the 3
+a = b
+b = tmp
+```
+:::
+::: {.column}
+Every language uses this pattern. Python also has a one-line shortcut:
+
+```python
+a, b = b, a
+```
+:::
+::::
+
+## Investigate & modify (live) {.smaller}
+
+Edit and run this in the browser. Before you press run, predict what it will print.
+
+```{pyodide}
+length = 120
+width = 40
+area = length * width
+length = 150
+print("length =", length, " area =", area)
+# Modify: make `area` reflect the new length. What line do you add, and where?
+# Then ask yourself: how would you avoid having to *remember* to do that?
+```
+
+## Want a live equation? Write a function
+
+:::: {.columns}
+::: {.column}
+**SolidWorks equation**
+
+```
+"Area" = "Length@Sketch1" * "Width@Sketch1"
+```
+
+Re-evaluated on every rebuild.
+:::
+::: {.column}
+**A function**
+
+```python
+def area(length, width):
+    return length * width
+```
+
+Re-evaluated on every **call**.
+:::
+::::
+
+::: {.analogy}
+`def` stores a **recipe**, not a result. Nothing is calculated until you *call* it.
+:::
+
+```{python}
+#| output: asis
+FN = """
+def area(length, width):
+    return length * width
+
+L = 120
+W = 40
+A1 = area(L, W)
+L = 150
+A2 = area(L, W)
+"""
+R = "ƒ recipe"
+print(slides("Defining vs. calling", FN, "python", [
+    Step("1-2", mem(area=R, _hl={"area"}),
+         "`def` puts the recipe in a box named `area`. **Nothing is computed yet.**"),
+    Step("4-5", mem(area=R, L=120, W=40), ""),
+    Step("6", mem(area=R, L=120, W=40, A1=4800, _hl={"A1"}),
+         "A **call** runs the recipe with the *current* inputs and hands back one value."),
+    Step("7", mem(area=R, L=150, W=40, A1=4800, _hl={"L"}),
+         "`A1` is still 4800. It holds a *result*, not the recipe."),
+    Step("8", mem(area=R, L=150, W=40, A1=4800, A2=6000, _hl={"A2"}),
+         "Call again and you get a fresh result. That's how you get the live equation: you re-run it by calling."),
+]))
+```
+
+## A function is a black box
+
+```{mermaid}
+%%| fig-width: 9
+%%{init: {"themeVariables": {"fontSize": "26px"}}}%%
+flowchart LR
+  I1["length = 150"] --> F["area(length, width)<br/>return length * width"]
+  I2["width = 40"] --> F
+  F --> O["6000"]
+```
+
+| Term | Meaning | SolidWorks |
+|---|---|---|
+| **parameters** | named inputs (`length`, `width`) | driving dimensions |
+| **call** `area(150, 40)` | run the recipe with these inputs | rebuild |
+| **`return`** | the single result that comes back | the evaluated dimension |
+
+::: {.notes}
+Keep the box closed for now. What happens *inside* a call (where `length` and `width` live, and why the function can't see your other variables) is module 06, once students have the memory model to see it.
+:::
+
+## Functions use functions
+
+::: {.predict}
+What does this print?
+:::
+
+```python
+def area(b, h):
+    return b * h
+
+def stress(force, b, h):
+    return force / area(b, h)
+
+print(stress(12_000, 20, 10))   # N and mm, so the answer is in MPa
+```
+
+. . .
+
+`60.0`. `stress` calls `area`, the same way a feature references another feature. You build big calculations out of small ones you've already checked.
+
+::: {.analogy}
+Library features: define them once, then reuse them with different inputs.
+:::
+
+## Investigate & modify: your own formula (live) {.smaller}
+
+Finish `tip_deflection` for a cantilever with a rectangular section, $\delta = \dfrac{F L^3}{3 E I}$, using `second_moment`.
+
+```{pyodide}
+def second_moment(b, h):
+    return b * h**3 / 12
+
+def tip_deflection(F, L, E, b, h):
+    # TODO: return F * L**3 / (3 * E * I), with I from second_moment
+    ...
+
+print(tip_deflection(F=500, L=300, E=200_000, b=20, h=10))   # N, mm, MPa -> mm
+# Modify: what happens to the deflection if you double h? Predict, then run it.
+```
+
+::: {.notes}
+Answer: 13.5 mm. Doubling h divides it by 8, giving 1.6875 mm, because I goes as h³. A fast group can also try a loop over h, which is a preview of module 04.
+:::
+
+## Make
+
+Trace this by hand in a table with one column per variable and one row per line, then check it in the live cell:
+
+```python
+x = 2
+y = x * 3
+x = y - x
+y = y + x
+```
+
+::: {.small}
+Answer: `x = 4`, `y = 10`
+:::
+
+## Takeaways
+
+- **Memory** is labelled boxes, and the **CPU** runs one instruction at a time, in order.
+- `=` **copies a value into a box now**. It is not a live equation.
+- **`def` stores a recipe. A call runs it** with the current inputs and returns one value. Calling again recomputes, which is how you get a live equation.
+- Functions build on functions, like features build on features. How a call works *inside* is module 06.
+- Tracing, i.e. following what happens to the boxes step by step, is the core debugging skill. We'll use it in every module.

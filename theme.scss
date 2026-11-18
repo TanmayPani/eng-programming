@@ -1,0 +1,28 @@
+/*-- scss:defaults --*/
+$body-bg: #fbfbfa;
+$body-color: #1f2933;
+$link-color: #2f6fde;
+$presentation-heading-color: #102a43;
+$presentation-heading-font-weight: 650;
+$presentation-font-size-root: 32px;
+$code-block-font-size: 0.78em;
+$presentation-h2-font-size: 1.45em;
+
+/*-- scss:rules --*/
+.reveal .analogy {
+  border-left: 6px solid #e0b44c;
+  background: #fff8e6;
+  padding: .4em .8em;
+  border-radius: 4px;
+  font-size: .85em;
+}
+.reveal .predict {
+  border-left: 6px solid #2f6fde;
+  background: #eaf1fd;
+  padding: .4em .8em;
+  border-radius: 4px;
+}
+.reveal .predict::before { content: "PREDICT  "; font-weight: 700; color: #2f6fde; font-size: .7em; letter-spacing: .1em; }
+.reveal .mv-step .columns { align-items: flex-start; }
+.reveal .mv-step p { font-size: .8em; }
+.reveal .small { font-size: .7em; }

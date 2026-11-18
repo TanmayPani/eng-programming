@@ -1,0 +1,29 @@
+---
+title: "08 · Recursion"
+subtitle: "Part A — Foundations"
+---
+
+## The SolidWorks analogy
+
+::: {.analogy}
+Sub-assemblies inside sub-assemblies: the assembly tree is recursive.
+:::
+
+## In this module
+
+- Base case + recursive case
+- Watching the call stack grow and unwind
+- Traversing an assembly tree (BOM roll-up)
+- Recursion vs iteration; stack overflow
+
+## Pattern for each concept {.small}
+
+1. **Analogy** slide (SolidWorks)
+2. **Predict** — show code, students guess the result
+3. **Run** — step-through with `memviz` (see modules 01 & 07)
+4. **Investigate / Modify** — live `{pyodide}` cell
+5. **Make** — small exercise
+
+::: {.notes}
+Stub — build out following the pattern in modules 01 and 07.
+:::

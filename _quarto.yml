@@ -1,0 +1,21 @@
+project:
+  type: website
+  output-dir: _site
+  render:
+    - index.qmd
+    - modules/*/slides.qmd
+
+website:
+  title: "Code for CAD Engineers"
+  navbar:
+    left:
+      - href: index.qmd
+        text: Course map
+
+execute:
+  freeze: auto
+  echo: false
+
+format:
+  html:
+    theme: cosmo

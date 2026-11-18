@@ -1,0 +1,28 @@
+---
+title: "03 · Conditionals & Boolean Logic"
+subtitle: "Part A — Foundations"
+---
+
+## The SolidWorks analogy
+
+::: {.analogy}
+Suppressing a feature based on the active configuration.
+:::
+
+## In this module
+
+- if / else-if / else
+- Boolean operators and truth tables
+- Comparing floats safely (tolerances again)
+
+## Pattern for each concept {.small}
+
+1. **Analogy** slide (SolidWorks)
+2. **Predict** — show code, students guess the result
+3. **Run** — step-through with `memviz` (see modules 01 & 07)
+4. **Investigate / Modify** — live `{pyodide}` cell
+5. **Make** — small exercise
+
+::: {.notes}
+Stub — build out following the pattern in modules 01 and 07.
+:::

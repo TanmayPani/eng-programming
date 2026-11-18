@@ -1,0 +1,29 @@
+---
+title: "02 · Values, Types & Variables"
+subtitle: "Part A — Foundations"
+---
+
+## The SolidWorks analogy
+
+::: {.analogy}
+Driving dimensions and global variables: named numbers with units.
+:::
+
+## In this module
+
+- int, float, bool, string — and why the type matters
+- Bits & bytes in one slide
+- Float precision: `0.1 + 0.2 != 0.3` and engineering tolerances
+- Expressions and operator precedence
+
+## Pattern for each concept {.small}
+
+1. **Analogy** slide (SolidWorks)
+2. **Predict** — show code, students guess the result
+3. **Run** — step-through with `memviz` (see modules 01 & 07)
+4. **Investigate / Modify** — live `{pyodide}` cell
+5. **Make** — small exercise
+
+::: {.notes}
+Stub — build out following the pattern in modules 01 and 07.
+:::

@@ -1,0 +1,29 @@
+---
+title: "09 · Algorithmic Thinking & Cost"
+subtitle: "Part A — Foundations"
+---
+
+## The SolidWorks analogy
+
+::: {.analogy}
+Rebuild time: why some features make the model crawl.
+:::
+
+## In this module
+
+- Counting operations; light big-O
+- Linear vs binary search
+- Why nested loops blow up
+- Sets the stage for vectorisation (module 13)
+
+## Pattern for each concept {.small}
+
+1. **Analogy** slide (SolidWorks)
+2. **Predict** — show code, students guess the result
+3. **Run** — step-through with `memviz` (see modules 01 & 07)
+4. **Investigate / Modify** — live `{pyodide}` cell
+5. **Make** — small exercise
+
+::: {.notes}
+Stub — build out following the pattern in modules 01 and 07.
+:::

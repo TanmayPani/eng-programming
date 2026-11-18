@@ -1,0 +1,45 @@
+/* memviz — memory diagram styling. Colours are tokens so the deck theme can override. */
+:root {
+  --mv-ink: #1f2933;
+  --mv-muted: #7b8794;
+  --mv-frame-bg: #f3f5f8;
+  --mv-frame-border: #cbd2d9;
+  --mv-active: #2f6fde;
+  --mv-val-bg: #ffffff;
+  --mv-obj-bg: #fff8e6;
+  --mv-obj-border: #e0b44c;
+  --mv-hl: #ffd84d;
+  --mv-arrow: #2f6fde;
+  --mv-garbage: #e4e7eb;
+}
+
+.memviz { position: relative; margin: 0 auto; font-family: "JetBrains Mono", ui-monospace, monospace; color: var(--mv-ink); }
+.memviz > div { position: absolute; box-sizing: border-box; }
+.memviz .mv-title { font: 600 17px/1 "Source Sans Pro", Helvetica, Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--mv-muted); }
+
+.memviz .mv-frame { background: var(--mv-frame-bg); border: 2px solid var(--mv-frame-border); border-radius: 8px; }
+.memviz .mv-frame.active { border-color: var(--mv-active); }
+.memviz .mv-fname { position: absolute; left: 10px; top: 5px; font: 600 17px/1.2 "Source Sans Pro", Helvetica, Arial, sans-serif; color: var(--mv-muted); }
+.memviz .mv-frame.active .mv-fname { color: var(--mv-active); }
+
+.memviz .mv-name { display: flex; align-items: center; justify-content: flex-end; font-size: 26px; }
+.memviz .mv-val, .memviz .mv-cell {
+  display: flex; align-items: center; justify-content: center;
+  background: var(--mv-val-bg); border: 2px solid var(--mv-ink); font-size: 25px;
+}
+.memviz .mv-val { border-radius: 4px; }
+.memviz .mv-val.ref, .memviz .mv-cell.ref { color: var(--mv-arrow); font-size: 32px; }
+.memviz .hl { background: var(--mv-hl); }
+.memviz .mv-addr { display: flex; align-items: center; font-size: 15px; color: var(--mv-muted); }
+
+.memviz .mv-obj { background: var(--mv-obj-bg); border: 2px solid var(--mv-obj-border); border-radius: 6px; }
+.memviz .mv-obj.garbage { background: var(--mv-garbage); border-color: var(--mv-garbage); opacity: .45; }
+.memviz .mv-olabel { position: absolute; left: 6px; top: 2px; font: 600 15px/1.4 "Source Sans Pro", Helvetica, Arial, sans-serif; color: #9a6b00; }
+.memviz .mv-cell { border-width: 1px; border-color: var(--mv-obj-border); }
+.memviz .mv-idx { position: absolute; bottom: -18px; font-size: 13px; color: var(--mv-muted); }
+
+.memviz .mv-arrows { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.memviz .mv-arrows path { fill: none; stroke: var(--mv-arrow); stroke-width: 2.5; }
+.memviz .mv-arrows marker path { fill: var(--mv-arrow); stroke: none; }
+
+.reveal .mv-counter { font-size: .5em; color: var(--mv-muted); letter-spacing: .05em; }

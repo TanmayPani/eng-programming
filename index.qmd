@@ -1,0 +1,25 @@
+---
+title: "Code for CAD Engineers"
+subtitle: "Programming fundamentals → ML/AI in the design loop"
+---
+
+A fast-paced course for engineers who know SolidWorks well and are new to code.
+Part A builds a **language-agnostic mental model** of what a program does in memory. Part B makes it concrete in Python and works toward ML.
+
+**The big idea:** *a program is a feature tree for computation.*
+
+```{python}
+#| output: asis
+import json
+from pathlib import Path
+mods = json.loads(Path("modules/_index.json").read_text())
+for part, name in [("A", "Part A — Foundations"), ("B", "Part B — Python toward ML/AI")]:
+    print(f"\n## {name}\n\n| # | Module | SolidWorks analogy |\n|---|---|---|")
+    for m in mods:
+        if m["part"] == part:
+            print(f"| {m['slug'][:2]} | [{m['title']}](modules/{m['slug']}/slides.qmd) | {m['analogy']} |")
+```
+
+## How each module runs
+
+Predict → Run (step-through memory animation) → Investigate & Modify (live Python cell) → Make.

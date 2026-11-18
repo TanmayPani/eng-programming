@@ -1,0 +1,347 @@
+---
+title: "07 · The Memory Model"
+subtitle: "Values, references & pointers — Part A"
+---
+
+```{python}
+#| include: false
+from memviz import Diagram, Ref, Step, slides
+
+def cstack(frames, hl=()):
+    """C: stack only. frames = [(name, {var: (value, addr)}), ...]; last is active."""
+    d = Diagram(heap=False, width=520)
+    for i, (fname, vs) in enumerate(frames):
+        f = d.frame(fname, active=i == len(frames) - 1)
+        for k, (v, addr) in vs.items():
+            f.var(k, v, addr=addr, highlight=f"{fname}.{k}" in hl)
+    return d
+```
+
+## Two ways to reuse a part
+
+:::: {.columns}
+::: {.column}
+**Save As copy**
+
+You get an independent file. Editing the copy leaves the original untouched.
+
+→ **by value**
+:::
+::: {.column}
+**Derived / linked part**
+
+Every assembly points to *the same* file. Edit it once and everything that references it changes.
+
+→ **by reference**
+:::
+::::
+
+::: {.analogy}
+Every language decides, for every assignment and every function call, which of these two you get. If you don't know which one applies, you will get bugs that look like magic.
+:::
+
+## Where things live: stack vs. heap
+
+:::: {.columns}
+::: {.column}
+**Stack**
+
+- One *frame* per running function
+- Small, fixed-size values (numbers, addresses)
+- Created on call, **destroyed on return**
+:::
+::: {.column}
+**Heap**
+
+- Big or growable things (lists, arrays, objects)
+- Stays alive as long as something **refers** to it
+- Reached through a *reference*, which is an address
+:::
+::::
+
+::: {.notes}
+The stack is scratch space for each function call, and it's wiped when the call returns. The heap is long-term storage. Arrows always go from the stack into the heap.
+:::
+
+# Part 1 — C makes it explicit {background-color="#102a43"}
+
+## By value (C) {.smaller}
+
+::: {.predict}
+After `bump(a)`, is `a` 5 or 6?
+:::
+
+```{python}
+#| output: asis
+CODE = """
+void bump(int x) {
+    x = x + 1;
+}
+
+int main(void) {
+    int a = 5;
+    bump(a);
+    /* a == ? */
+}
+"""
+print(slides("By value (C)", CODE, "c", [
+    Step("6", cstack([("main", {"a": (5, "0x7ff0")})]),
+         "`a` is a box in main's frame, at address `0x7ff0`."),
+    Step("7,1", cstack([("main", {"a": (5, "0x7ff0")}),
+                        ("bump", {"x": (5, "0x7fe8")})], hl={"bump.x"}),
+         "The call **copies** 5 into a *new* box `x`, which has a different address."),
+    Step("2", cstack([("main", {"a": (5, "0x7ff0")}),
+                        ("bump", {"x": (6, "0x7fe8")})], hl={"bump.x"}),
+         "Only the copy changes."),
+    Step("8", cstack([("main", {"a": (5, "0x7ff0")})], hl={"main.a"}),
+         "bump's frame is destroyed. **`a` is still 5.** This is the *Save As copy* case."),
+]))
+```
+
+```{python}
+#| output: asis
+def pstack(a, with_p=True, hl=()):
+    d = Diagram(heap=False, width=560)
+    d.frame("main", active=not with_p).var("a", a, addr="0x7ff0", highlight="a" in hl)
+    if with_p:
+        d.frame("bump", active=True).var("p", Ref("main.a"), addr="0x7fe8")
+    return d
+
+CODE = """
+void bump(int *p) {
+    *p = *p + 1;
+}
+
+int main(void) {
+    int a = 5;
+    bump(&a);
+    /* a == ? */
+}
+"""
+print(slides("By pointer (C)", CODE, "c", [
+    Step("6", pstack(5, with_p=False), "Same start."),
+    Step("7,1", pstack(5),
+         "`&a` means *the address of a*. `p` holds `0x7ff0`, so it **points at** `a`."),
+    Step("2", pstack(6, hl={"a"}),
+         "`*p` means *the box p points at*. We write through the pointer into main's `a`."),
+    Step("8", pstack(6, with_p=False, hl={"a"}),
+         "**`a` is now 6.** This is the *linked part* case."),
+]))
+```
+
+## C in one table
+
+| You write | It means |
+|---|---|
+| `int a` | a box holding an int |
+| `int *p` | a box holding the **address** of an int |
+| `&a` | the address of `a`, i.e. "where is it?" |
+| `*p` | the box at address `p`, i.e. "go there" |
+
+::: {.analogy}
+A pointer is like the file path stored in the assembly: it isn't the part itself, it says *where the part is*.
+:::
+
+# Part 2 — Python: every name is a reference {background-color="#102a43"}
+
+```{python}
+#| output: asis
+def alias(cells, hl=(), b=True):
+    d = Diagram(stack_title="Names", heap_title="Objects")
+    f = d.frame("globals", active=True).var("a", Ref("L1"))
+    if b:
+        f.var("b", Ref("L1"))
+    d.obj("L1", cells, highlight=hl)
+    return d
+
+CODE = """
+a = [1, 2, 3]
+b = a
+b.append(4)
+print(a)
+"""
+print(slides("Aliasing (Python)", CODE, "python", [
+    Step("1", alias([1, 2, 3], b=False), "The list lives on the heap, and `a` *refers* to it."),
+    Step("2", alias([1, 2, 3]), "`b = a` copies the **arrow**, not the list."),
+    Step("3", alias([1, 2, 3, 4], hl={3}), "Mutating through `b` changes **the only list there is**."),
+    Step("4", alias([1, 2, 3, 4]), "Prints `[1, 2, 3, 4]`. `a` and `b` are *aliases*: two names for one object."),
+]))
+```
+
+```{python}
+#| output: asis
+def rebind(step):
+    d = Diagram(stack_title="Names", heap_title="Objects")
+    f = d.frame("globals", active=True).var("a", Ref("L1"))
+    if step >= 2:
+        f.var("b", Ref("L2" if step >= 3 else "L1"), highlight=step == 3)
+    d.obj("L1", [1, 2, 3])
+    if step >= 3:
+        d.obj("L2", [1, 2, 3, 4], highlight={3})
+    return d
+
+CODE = """
+a = [1, 2, 3]
+b = a
+b = b + [4]
+print(a)
+"""
+print(slides("Rebinding (Python)", CODE, "python", [
+    Step("1", rebind(1), ""),
+    Step("2", rebind(2), "Aliases, as before."),
+    Step("3", rebind(3), "`b + [4]` **builds a new list**, and `b` is pointed at it."),
+    Step("4", rebind(3), "Prints `[1, 2, 3]`. `x.append(...)` mutates the object, while `x = ...` moves the arrow."),
+]))
+```
+
+```{python}
+#| output: asis
+def call(step):
+    d = Diagram(stack_title="Frames", heap_title="Objects", height=560)
+    d.frame("globals", active=step in (1, 6)).var("bom", Ref("L1"))
+    plate_bolt = ["'plate'", "'bolt'"]
+    cells = ["'plate'"] if step < 3 else plate_bolt
+    if step in (2, 3):
+        d.frame("add_bolt", active=True).var("parts", Ref("L1"))
+    if step in (4, 5):
+        d.frame("reset", active=True).var("parts", Ref("L2" if step == 5 else "L1"),
+                                           highlight=step == 5)
+    d.obj("L1", cells, highlight={1} if step == 3 else ())
+    if step == 5:
+        d.obj("L2", [], label="list (empty)")
+    return d
+
+CODE = """
+def add_bolt(parts):
+    parts.append("bolt")
+
+def reset(parts):
+    parts = []
+
+bom = ["plate"]
+add_bolt(bom)
+reset(bom)
+print(bom)
+"""
+print(slides("Passing a list (Python)", CODE, "python", [
+    Step("7", call(1), ""),
+    Step("8,1", call(2), "The parameter `parts` gets a copy of the **arrow**."),
+    Step("2", call(3), "Mutation through the arrow is visible to the caller."),
+    Step("9,4", call(4), "A new call gives a new frame, and another arrow to the same list."),
+    Step("5", call(5), "Rebinding moves only the *local* arrow."),
+    Step("10", call(6), "Prints `['plate', 'bolt']`. The empty list is unreachable, so Python frees it."),
+]))
+```
+
+```{python}
+#| output: asis
+def imm(step):
+    d = Diagram(stack_title="Names", heap_title="Objects")
+    f = d.frame("globals", active=True).var("x", Ref("i5"))
+    if step >= 2:
+        f.var("y", Ref("i6" if step >= 3 else "i5"), highlight=step == 3)
+    d.obj("i5", 5, label="int")
+    if step >= 3:
+        d.obj("i6", 6, label="int")
+    return d
+
+CODE = """
+x = 5
+y = x
+y += 1
+"""
+print(slides("Immutable ints (Python)", CODE, "python", [
+    Step("1", imm(1), "Even an `int` is an object."),
+    Step("2", imm(2), "Aliases, again."),
+    Step("3", imm(3), "An `int` **can't be changed**, so `+=` builds a new 6 and moves `y`'s arrow. `x` is untouched."),
+]))
+```
+
+::: {.notes}
+This is why ints, floats, strings and tuples feel "by value" in Python while lists, dicts, NumPy arrays and objects feel "by reference". It's the same rule for both: the difference is that only mutable objects can change underneath you.
+:::
+
+# Part 3 — The classic engineering bug {background-color="#102a43"}
+
+```{python}
+#| output: asis
+def grid(step):
+    d = Diagram(stack_title="Names", heap_title="Objects", height=500)
+    f = d.frame("globals", active=True).var("row", Ref("R"))
+    if step >= 2:
+        f.var("grid", Ref("G"))
+        d.obj("G", [Ref("R"), Ref("R")], pos=(0, 190))
+    d.obj("R", [9 if step >= 3 else 0, 0], highlight={0} if step >= 3 else (),
+          pos=(0, 0))
+    return d
+
+CODE = """
+row  = [0, 0]
+grid = [row] * 2
+grid[0][0] = 9
+print(grid)
+"""
+print(slides("A shared row", CODE, "python", [
+    Step("1", grid(1), ""),
+    Step("2", grid(2), "`[row] * 2` makes a list holding **two arrows to the same row**."),
+    Step("3", grid(3), "Writing to row 0 also writes to row 1, because they are the same row."),
+    Step("4", grid(3), "Prints `[[9, 0], [9, 0]]`. This is a real cause of corrupted mesh, load and DOE tables."),
+]))
+```
+
+## The fix, and shallow vs. deep copy
+
+```python
+grid = [[0, 0] for _ in range(2)]   # two separate rows
+
+import copy
+a = [[1, 2], [3, 4]]
+b = a.copy()          # shallow: new outer list, SAME inner rows
+c = copy.deepcopy(a)  # deep: everything duplicated
+```
+
+[Open this in Python Tutor to step through it](https://pythontutor.com/render.html#code=import%20copy%0Aa%20%3D%20%5B%5B1,%202%5D,%20%5B3,%204%5D%5D%0Ab%20%3D%20a.copy%28%29%0Ac%20%3D%20copy.deepcopy%28a%29%0Ab%5B0%5D%5B0%5D%20%3D%2099%0Aprint%28a,%20c%29&py=3){preview-link="false"}
+
+::: {.analogy}
+**Shallow copy** is a new assembly that still references the original parts. **Deep copy** is *Pack and Go* with copies of every part.
+:::
+
+## Investigate (live)
+
+::: {.predict}
+What does each `print` show? Run the cell to check.
+:::
+
+```{pyodide}
+import copy
+a = [[1, 2], [3, 4]]
+b = a.copy()
+c = copy.deepcopy(a)
+b[0][0] = 99
+print("a:", a)
+print("b:", b)
+print("c:", c)
+# Modify: what happens if you do b[0] = [7, 7] instead? Why is that different?
+```
+
+## Across the languages you'll meet
+
+| Language | Numbers | Arrays / lists / objects |
+|---|---|---|
+| **C** | value | value (structs); arrays decay to pointers; use `*` / `&` explicitly |
+| **C++** | value | value by default; `&` references, smart pointers |
+| **Python** | reference, but immutable | reference, mutable |
+| **Java / C#** | value | reference |
+| **MATLAB** | value | value (copy-on-write); `handle` classes are by reference |
+| **NumPy** | — | slicing gives **views**, which share memory (module 13) |
+
+::: {.small}
+Rule of thumb: *assignment and argument passing copy the arrow. Mutation follows the arrow.*
+:::
+
+## Takeaways
+
+- A variable is either **a box holding a value** or **a box holding an arrow**.
+- C makes the arrows explicit with `&` and `*`. In Python *every* name is an arrow.
+- `x = ...` **rebinds** (moves the arrow), while `x.method()` / `x[i] = ...` **mutates** (follows the arrow).
+- Mutable objects shared through two arrows are aliases. Copy them deliberately, and know the difference between shallow and deep copies.

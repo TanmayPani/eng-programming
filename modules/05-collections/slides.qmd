@@ -1,0 +1,29 @@
+---
+title: "05 · Arrays & Collections"
+subtitle: "Part A — Foundations"
+---
+
+## The SolidWorks analogy
+
+::: {.analogy}
+Design tables: rows of configurations, columns of parameters.
+:::
+
+## In this module
+
+- Arrays as contiguous memory; indexing from 0
+- 2D arrays as matrices (row-major)
+- Dynamic lists vs fixed arrays
+- Dictionaries / maps: lookup by name
+
+## Pattern for each concept {.small}
+
+1. **Analogy** slide (SolidWorks)
+2. **Predict** — show code, students guess the result
+3. **Run** — step-through with `memviz` (see modules 01 & 07)
+4. **Investigate / Modify** — live `{pyodide}` cell
+5. **Make** — small exercise
+
+::: {.notes}
+Stub — build out following the pattern in modules 01 and 07.
+:::

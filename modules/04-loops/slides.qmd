@@ -1,0 +1,29 @@
+---
+title: "04 · Loops"
+subtitle: "Part A — Foundations"
+---
+
+## The SolidWorks analogy
+
+::: {.analogy}
+Linear and circular patterns: repeat a feature N times with an increment.
+:::
+
+## In this module
+
+- for (count-controlled) vs while (condition-controlled)
+- Tracing tables: animate the counter in memory
+- Off-by-one errors, infinite loops
+- Accumulators: sum, min/max, counting
+
+## Pattern for each concept {.small}
+
+1. **Analogy** slide (SolidWorks)
+2. **Predict** — show code, students guess the result
+3. **Run** — step-through with `memviz` (see modules 01 & 07)
+4. **Investigate / Modify** — live `{pyodide}` cell
+5. **Make** — small exercise
+
+::: {.notes}
+Stub — build out following the pattern in modules 01 and 07.
+:::

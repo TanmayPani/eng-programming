@@ -1,0 +1,29 @@
+---
+title: "11 · Errors, Debugging & Testing"
+subtitle: "Part A — Foundations"
+---
+
+## The SolidWorks analogy
+
+::: {.analogy}
+Rebuild errors and the “What's wrong?” dialog.
+:::
+
+## In this module
+
+- Reading a traceback
+- Stepping with a debugger
+- assert and unit tests
+- Errors as values vs exceptions
+
+## Pattern for each concept {.small}
+
+1. **Analogy** slide (SolidWorks)
+2. **Predict** — show code, students guess the result
+3. **Run** — step-through with `memviz` (see modules 01 & 07)
+4. **Investigate / Modify** — live `{pyodide}` cell
+5. **Make** — small exercise
+
+::: {.notes}
+Stub — build out following the pattern in modules 01 and 07.
+:::

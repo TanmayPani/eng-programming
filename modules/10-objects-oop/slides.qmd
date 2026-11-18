@@ -1,0 +1,29 @@
+---
+title: "10 · Composite Data, Objects & OOP"
+subtitle: "Part A — Foundations"
+---
+
+## The SolidWorks analogy
+
+::: {.analogy}
+Part families & configurations: the class is the template, instances are configurations.
+:::
+
+## In this module
+
+- structs/records → classes
+- Methods and encapsulation
+- Composition vs inheritance (assemblies vs derived parts)
+- Interfaces ≈ mates: agreed contact points
+
+## Pattern for each concept {.small}
+
+1. **Analogy** slide (SolidWorks)
+2. **Predict** — show code, students guess the result
+3. **Run** — step-through with `memviz` (see modules 01 & 07)
+4. **Investigate / Modify** — live `{pyodide}` cell
+5. **Make** — small exercise
+
+::: {.notes}
+Stub — build out following the pattern in modules 01 and 07.
+:::
