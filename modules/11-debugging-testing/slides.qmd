@@ -3,27 +3,205 @@ title: "11 · Errors, Debugging & Testing"
 subtitle: "Part A — Foundations"
 ---
 
-## The SolidWorks analogy
+```{python}
+#| include: false
+from memviz import Group, Step, TraceTable, flat, slides
+```
+
+## The rebuild error dialog
 
 ::: {.analogy}
-Rebuild errors and the “What's wrong?” dialog.
+When a rebuild fails, SolidWorks flags the **feature** that broke and tells you **why** ("the sketch is open", "zero-thickness geometry"). You don't panic: you go to that feature and read the message. A program's error report, the **traceback**, works the same way.
 :::
 
-## In this module
+Two kinds of bugs:
 
-- Reading a traceback
-- Stepping with a debugger
-- assert and unit tests
-- Errors as values vs exceptions
+1. **Crashes**: the program stops with an error. These are annoying, but easy to *find*.
+2. **Wrong answers**: it runs and gives a plausible but incorrect number. These are dangerous, and **testing** is how you catch them.
 
-## Pattern for each concept {.small}
+## Reading a traceback
 
-1. **Analogy** slide (SolidWorks)
-2. **Predict** — show code, students guess the result
-3. **Run** — step-through with `memviz` (see modules 01 & 07)
-4. **Investigate / Modify** — live `{pyodide}` cell
-5. **Make** — small exercise
+```text
+Traceback (most recent call last):
+  File "bom.py", line 12, in <module>
+    print(total_mass(bom))
+  File "bom.py", line 8, in total_mass
+    total += item["mass"] * item["qty"]
+             ~~~~^^^^^^^^
+KeyError: 'mass'
+```
+
+Read it **bottom-up**:
+
+1. **Last line**: *what* went wrong. `KeyError: 'mass'` means there's no key called `"mass"`.
+2. **The frame above it**: *where*, i.e. line 8 in `total_mass`, with the exact expression underlined.
+3. **Further up**: *how you got there*. This is the call stack from module 06, outermost first.
+
+::: {.small}
+The fix is probably a naming mismatch: the BOM uses `"mass_kg"` (module 05).
+:::
+
+## The errors you'll see most {.smaller}
+
+| Error | Usually means | Seen in |
+|---|---|---|
+| `SyntaxError` / `IndentationError` | the code isn't valid Python | |
+| `NameError` | a misspelled name, or it's defined in another frame | 06 |
+| `TypeError` | the wrong type for the operation, e.g. `"120" + 40`, or `None` | 02, 06 |
+| `IndexError` | a position past the end of a list | 05 |
+| `KeyError` | a missing dict key | 05 |
+| `AttributeError` | the object has no such attribute or method | 10 |
+| `ZeroDivisionError` | division by zero | 06 |
+| `ValueError` | right type, bad value, e.g. `float("abc")` | |
+| `RecursionError` | no base case, or one that's never reached | 08 |
+
+## Wrong answers: trace them
+
+::: {.predict}
+`mean([3.0, 5.0, 8.0])` should be 5.333. This version returns 4.333. Where's the bug?
+:::
+
+```{python}
+#| output: asis
+CODE = """
+def mean(xs):
+    total = 0
+    for i in range(1, len(xs)):
+        total += xs[i]
+    return total / len(xs)
+
+m = mean([3.0, 5.0, 8.0])
+"""
+H = ["i", "xs[i]", "total"]
+def st(vals, rows, hl=(), last=True):
+    return Group(flat(vals, hl, title="Variables", width=420), TraceTable(H, rows, hl_last=last))
+print(slides("Tracing a wrong answer", CODE, "python", [
+    Step("2", st({"total": 0}, [], {"total"}), "Hypothesis: one of the items is being skipped or counted twice. Trace to check."),
+    Step("3-4", st({"total": 5.0, "i": 1}, [[1, 5.0, 5.0]], {"i"}),
+         "The first value of `i` is **1**, so `xs[0]` (3.0) is never added."),
+    Step("3-4", st({"total": 13.0, "i": 2}, [[1, 5.0, 5.0], [2, 8.0, 13.0]]), ""),
+    Step("5", st({"total": 13.0, "i": 2, "return": 4.333}, [[1, 5.0, 5.0], [2, 8.0, 13.0]], {"return"}, last=False),
+         "13 / 3 = 4.333. The fix is `range(len(xs))`, or better, `sum(xs) / len(xs)`."),
+], code_width=46))
+```
+
+## A debugging method
+
+It's the scientific method, applied to code:
+
+1. **Reproduce**: get the bug to happen reliably, with the smallest input you can.
+2. **Hypothesise**: "I think `i` starts at the wrong value."
+3. **Test the hypothesis**: print the values, write a trace table, or use the debugger.
+4. **Fix one thing** and re-run. If it isn't fixed, undo the change and go back to step 2.
+
+::: {.small}
+**Rubber-duck debugging**: explain the code, line by line, out loud. You'll often hear the bug before you finish. This works just as well with an AI assistant: ask it to *explain* the code back to you before asking it to fix anything.
+:::
+
+## The debugger: memviz for real code
+
+- Add `breakpoint()` to a line, or click in the margin of VS Code. Execution **pauses** there.
+- The **Variables** panel shows the current frame's boxes, and the **Call Stack** panel shows the frames from module 06.
+- Then step through the code:
+
+| Key (VS Code) | Action |
+|---|---|
+| **F10** step over | run this line and stop at the next one |
+| **F11** step into | follow the call into the function (push a frame) |
+| **Shift+F11** step out | finish this function and return to the caller (pop) |
+| **F5** continue | run until the next breakpoint |
+
+## Raising errors yourself
+
+A crash with a clear message beats a silently wrong number.
+
+```python
+def read_thickness(text):
+    try:
+        t = float(text)                      # may raise ValueError
+    except ValueError:
+        raise ValueError(f"not a number: {text!r}") from None
+    if t <= 0:
+        raise ValueError(f"thickness must be positive, got {t}")
+    return t
+```
+
+- `raise` stops the program and explains what went wrong. `try` / `except` handles errors you **expect**, typically at the boundaries (files, user input).
+- **Never** write `except: pass`. It hides every bug, including the ones you haven't met yet.
+
+## Tests: hand calcs that run themselves
+
+You already verify FEA results against a hand calculation. A **test** is that check, written down once and re-run automatically after every change.
+
+```python
+import math, pytest
+from beam import tip_deflection
+
+def test_known_case():                       # a hand calc
+    assert math.isclose(tip_deflection(F=500, L=300, b=20, h=10), 13.5)
+
+def test_doubling_depth_divides_by_8():      # a physical law: δ ∝ 1/h³
+    d1 = tip_deflection(500, 300, 20, 10)
+    d2 = tip_deflection(500, 300, 20, 20)
+    assert math.isclose(d1 / d2, 8)
+
+def test_rejects_zero_depth():               # fails until you add the check
+    with pytest.raises(ValueError):
+        tip_deflection(500, 300, 20, 0)
+```
+
+Run `pytest` and every function named `test_…` runs. A green result means all of these still hold.
+
+## What to test
+
+- **Known answers**: a hand calc, a textbook example, a previous validated result.
+- **Laws and invariants**: scaling (δ ∝ L³), symmetry, conservation, "mass is never negative".
+- **Edge cases**: zero, one item, an empty list, the largest size, the exact limit value.
+- **Bugs you've fixed**: write a test that fails *before* the fix, so the bug can't come back.
+
+::: {.analogy}
+This matters even more when an **AI assistant** writes the code. You can't review every line it generates, but you can make it pass *your* tests. Tests are how you stay in charge of code you didn't write.
+:::
+
+## Investigate & modify: find the bugs (live) {.smaller}
+
+The asserts describe what *should* be true. Run the cell, read the error, and fix `bolt_circle`.
+
+```{pyodide}
+import math
+
+def bolt_circle(n, pcd):
+    pts = []
+    for i in range(1, n):
+        angle = 2 * math.pi * i / n
+        pts.append((pcd * math.cos(angle), pcd * math.sin(angle)))
+    return pts
+
+pts = bolt_circle(6, 100)
+assert len(pts) == 6, f"expected 6 holes, got {len(pts)}"
+assert all(math.isclose(math.hypot(x, y), 50) for x, y in pts), "holes are not on the PCD"
+print("all checks pass:", [(round(x, 1), round(y, 1)) for x, y in pts])
+```
 
 ::: {.notes}
-Stub — build out following the pattern in modules 01 and 07.
+There are two bugs: `range(1, n)` skips hole 0, and it uses `pcd` (a diameter) as the radius. The first assert catches the first bug. Once that's fixed, the second assert catches the second. That's a nice demonstration of tests failing one at a time.
 :::
+
+## Make
+
+Write three tests for your `beam_report()` from module 06:
+
+1. A **known answer**: `beam_report(500, 300, 20, 10)` gives stress 450 MPa and deflection 13.5 mm.
+2. A **law**: doubling `F` doubles both the stress and the deflection.
+3. An **edge case**: a beam exactly at the deflection limit. Decide whether it's `ok`, and make the test state your decision.
+
+::: {.notes}
+Point out that test 3 forces a *specification* decision (≤ vs <) that the code had left implicit. Tests document intent.
+:::
+
+## Takeaways
+
+- Read tracebacks **bottom-up**: what went wrong, where, then how you got there.
+- For wrong answers, **trace** the code (a table, print statements, the debugger), and change one thing at a time.
+- **Raise** clear errors for bad input. Don't hide errors.
+- **Tests** are hand calcs that run themselves. Test known answers, laws and edge cases, and test *especially* code an AI wrote.

@@ -30,7 +30,7 @@ from pathlib import Path
 
 _MARKER_IDS = itertools.count()
 
-__all__ = ["Diagram", "Frame", "Group", "Ref", "Step", "TraceTable", "flat", "slides"]
+__all__ = ["Diagram", "Frame", "Group", "Ref", "Step", "TraceTable", "flat", "slides", "stack_view"]
 
 # Layout constants (px, in reveal.js slide coordinates)
 ROW_H = 58
@@ -279,6 +279,18 @@ def flat(vals: dict, hl=(), *, title="Memory", width=420, addr_base=0x1000) -> D
     f = d.frame(title.lower())
     for i, (k, v) in enumerate(vals.items()):
         f.var(k, v, addr=f"0x{addr_base + 8 * i:04x}", highlight=k in hl)
+    return d
+
+
+def stack_view(*frames, hl=(), title="Call stack (newest at the bottom)", width=560,
+               row_h=48, heap=False) -> Diagram:
+    """Call-stack view. frames = (name, {var: value}) tuples; the last one is active.
+    `hl` holds "frame.var" keys to highlight. With heap=True, add objects with d.obj()."""
+    d = Diagram(heap=heap, stack_title=title, width=width, row_h=row_h)
+    for i, (name, vs) in enumerate(frames):
+        f = d.frame(name, active=i == len(frames) - 1)
+        for k, v in vs.items():
+            f.var(k, v, highlight=f"{name}.{k}" in hl)
     return d
 
 

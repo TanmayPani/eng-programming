@@ -18,7 +18,7 @@ Always run Quarto through `uv run` so it picks up the project venv (and `memviz`
 | Path | What |
 |---|---|
 | `index.qmd` | course map (generated from `modules/_index.json`) |
-| `modules/NN-slug/slides.qmd` | one reveal.js deck per module (01–07 are complete; 08–16 are stubs) |
+| `modules/NN-slug/slides.qmd` | one reveal.js deck per module (01–11, i.e. Part A, are complete; 12–16 are stubs) |
 | `modules/_metadata.yml` | shared deck settings (`live-revealjs` format, theme, size) |
 | `theme.scss` | deck theme + `.analogy` / `.predict` callouts |
 | `src/memviz/` | memory-diagram generator for auto-animate step-throughs |

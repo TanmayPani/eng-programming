@@ -3,27 +3,197 @@ title: "09 · Algorithmic Thinking & Cost"
 subtitle: "Part A — Foundations"
 ---
 
-## The SolidWorks analogy
+```{python}
+#| include: false
+from memviz import Diagram, Group, Step, flat, slides
+
+SIZES = [3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 30]   # metric thread sizes, sorted
+
+def arr(hl=(), width=760, cell_w=60):
+    d = Diagram(stack_title="", heap_title="", width=width, cell_w=cell_w)
+    d.stack_w = -110
+    d.obj("xs", SIZES, label="xs: sorted thread sizes (M)", highlight=hl,
+          index_labels=list(range(len(SIZES))))
+    return d
+
+def bs(lo, hi, mid=None, note_hl=()):
+    vals = {"lo": lo, "hi": hi}
+    if mid is not None:
+        vals["mid"] = mid
+    return Group(flat(vals, note_hl, title="Variables", width=420),
+                 arr(hl={mid} if mid is not None else (), width=560, cell_w=48))
+```
+
+## Why does this model rebuild so slowly?
 
 ::: {.analogy}
-Rebuild time: why some features make the model crawl.
+Ten fillets rebuild instantly. A pattern of 10,000 instances, each one checked against every other for interference, does not. Rebuild time depends on **how the work grows** as the model grows, not just on how big the model is.
 :::
 
-## In this module
+The question for every algorithm: **if the input doubles, what happens to the run time?**
 
-- Counting operations; light big-O
-- Linear vs binary search
-- Why nested loops blow up
-- Sets the stage for vectorisation (module 13)
+## Counting operations
 
-## Pattern for each concept {.small}
+```python
+for x in parts:                 # n parts
+    check(x)                    # → n checks
 
-1. **Analogy** slide (SolidWorks)
-2. **Predict** — show code, students guess the result
-3. **Run** — step-through with `memviz` (see modules 01 & 07)
-4. **Investigate / Modify** — live `{pyodide}` cell
-5. **Make** — small exercise
+for a in parts:                 # every pair of parts
+    for b in parts:
+        check_clearance(a, b)   # → n × n checks
+```
+
+| n parts | n | n² |
+|---|---|---|
+| 10 | 10 | 100 |
+| 1,000 | 1,000 | 1,000,000 |
+| 100,000 | 100,000 | 10,000,000,000 |
+
+::: {.small}
+Pure Python manages roughly tens of millions of simple operations per second. At 100,000 parts, *n* takes a blink and *n²* takes **minutes to hours**.
+:::
+
+## Big-O: the shape of the growth
+
+| Name | Example | Double the input → |
+|---|---|---|
+| **O(1)** constant | `xs[i]`, dict lookup | same time |
+| **O(log n)** logarithmic | binary search | one extra step |
+| **O(n)** linear | a loop over the list, `x in list` | 2× time |
+| **O(n log n)** | sorting | a bit over 2× |
+| **O(n²)** quadratic | all pairs, nested loops | 4× time |
+| **O(2ⁿ)** exponential | naive recursive Fibonacci | *squared* |
+
+We ignore constant factors and keep only the **dominant term**. The goal is to spot the shape, not to predict seconds.
+
+## Searching: one by one
+
+::: {.predict}
+To find M16 in this list by checking each item from the left, how many checks do you need? How many for a list of a million sizes?
+:::
+
+```{python}
+#| output: asis
+print("```{=html}\n" + arr(hl={7}).html() + "\n```")
+```
+
+. . .
+
+**8** checks here, and up to **1,000,000** for a million items. Linear search is **O(n)**. It's what `x in some_list` does.
+
+```{python}
+#| output: asis
+CODE = """
+def find(xs, target):
+    lo, hi = 0, len(xs) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if xs[mid] == target:
+            return mid
+        elif xs[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return -1
+"""
+print(slides("Binary search for M16", CODE, "python", [
+    Step("2", bs(0, 10), "The answer, if it's present, is somewhere between `lo` and `hi`."),
+    Step("4,7-8", bs(6, 10, 5, {"mid"}), "Middle is index 5, which holds 10. 10 < 16, so **discard the left half**."),
+    Step("4,9-10", bs(6, 7, 8, {"mid"}), "Index 8 holds 20. 20 > 16, so discard the right half."),
+    Step("4,7-8", bs(7, 7, 6, {"mid"}), "Index 6 holds 12. 12 < 16, so move right."),
+    Step("4-6", bs(7, 7, 7, {"mid"}), "Found at index 7 in **4 checks**. A million items would take about **20**: O(log n)."),
+], code_width=44))
+```
 
 ::: {.notes}
-Stub — build out following the pattern in modules 01 and 07.
+The `lo` and `hi` values shown on each step are the values *after* that step's update, which is why the first comparison step already shows lo = 6.
 :::
+
+## The right container is often the whole fix
+
+```python
+part_numbers = [...]                 # 100,000 strings
+"BRK-0042" in part_numbers           # list: checks one by one,  O(n)
+
+part_set = set(part_numbers)         # a set is a dict with only keys
+"BRK-0042" in part_set               # hash lookup,              O(1)
+```
+
+- **Lists** are good for order and position. **Dicts and sets** are good for "is it there?" and "look up by name".
+- Inside a loop the difference compounds: 100,000 membership checks against a 100,000-item list is **10¹⁰** operations. Against a set it's **10⁵**.
+
+## Exponential: recursion that repeats itself
+
+```python
+def fib(n):
+    if n < 2:
+        return n
+    return fib(n - 1) + fib(n - 2)
+```
+
+- `fib(30)` makes about **2.7 million** calls, because `fib(28)` is computed twice, `fib(27)` three times, and so on. It's **O(2ⁿ)**-ish.
+- The fix is to **remember** answers you've already computed (*memoisation*), or to loop upward from 0. That brings it down to O(n).
+
+::: {.analogy}
+Like rebuilding the same sub-assembly from scratch every time it's referenced, instead of using the one that's already built.
+:::
+
+## Measure, don't guess
+
+```{pyodide}
+import time
+
+def timeit(fn, *args):
+    t0 = time.perf_counter()
+    fn(*args)
+    return round(time.perf_counter() - t0, 4)
+
+def has_duplicates_pairs(xs):           # compare every pair: O(n²)
+    for i in range(len(xs)):
+        for j in range(i + 1, len(xs)):
+            if xs[i] == xs[j]:
+                return True
+    return False
+
+for n in [500, 1000, 2000]:
+    xs = list(range(n))                   # no duplicates, so the worst case
+    print(n, timeit(has_duplicates_pairs, xs), "s")
+
+# Modify: write has_duplicates_set(xs) using a set, O(n), and time it for n = 2000 and 200_000.
+```
+
+::: {.notes}
+Expect roughly 4× more time per doubling of n for the pairs version. It runs in the browser via Pyodide, which is slower than native Python, so the absolute times aren't meaningful but the ratios are. Answer: `return len(set(xs)) != len(xs)`.
+:::
+
+## Where this is going: vectorisation
+
+```python
+total = 0.0
+for x in xs:              # Python runs each step itself
+    total += x * x
+
+total = (xs ** 2).sum()   # NumPy (module 13): same loop, compiled C
+```
+
+- The same O(n) algorithm can be **10–100× faster** when the loop runs in compiled code instead of Python.
+- First pick the right **algorithm** (shape of growth), then the right **implementation** (constant factor).
+- Machine learning works at all because of this: huge array operations run in compiled code on GPUs.
+
+## Make
+
+You have 50,000 part numbers from PDM and 3,000 from a supplier's quote. Write `missing_from_pdm(pdm, quote)` that returns the quote items not found in PDM.
+
+1. Write the obvious version first, then estimate its operation count.
+2. Make it fast. What changed in the Big-O?
+
+::: {.notes}
+The naive version uses `x not in pdm` (a list) inside a loop over the quote: 3,000 × 50,000 = 1.5 × 10⁸. With `pdm_set = set(pdm)` it's 50,000 + 3,000, so O(n + m).
+:::
+
+## Takeaways
+
+- Ask how the cost **grows** when the input grows. Big-O names the shape.
+- Nested loops multiply: **n²** is fine for 100 items and painful for 100,000.
+- Sorted data allows **binary search** (O(log n)), and sets and dicts give **O(1)** lookup.
+- Get the algorithm right first, then make it fast (module 13: NumPy).

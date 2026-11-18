@@ -3,27 +3,267 @@ title: "10 · Composite Data, Objects & OOP"
 subtitle: "Part A — Foundations"
 ---
 
-## The SolidWorks analogy
+```{python}
+#| include: false
+from memviz import Diagram, Ref, Step, slides
+
+def objs(globals_, frame=None, instances=(), hl=()):
+    """globals_/frame vars may be Ref("P1"); instances = (id, [L, W, t])."""
+    d = Diagram(stack_title="Frames", heap_title="Objects", width=640, row_h=50, cell_w=64)
+    g = d.frame("globals", active=frame is None)
+    for k, v in globals_.items():
+        g.var(k, v, highlight=f"globals.{k}" in hl)
+    if frame:
+        name, vs = frame
+        f = d.frame(name, active=True)
+        for k, v in vs.items():
+            f.var(k, v, highlight=f"{name}.{k}" in hl)
+    for oid, cells in instances:
+        d.obj(oid, cells, label="Plate", index_labels=["L", "W", "t"],
+              highlight={0, 1, 2} if oid in hl else ())
+    return d
+```
+
+## Part families
 
 ::: {.analogy}
-Part families & configurations: the class is the template, instances are configurations.
+A part with a **design table** is a *template*: the same features, driven by different values. Each **configuration** is one concrete version with its own dimensions. In code the template is a **class**, and each configuration is an **instance** (an object).
 :::
 
-## In this module
+| SolidWorks | Code |
+|---|---|
+| part with a design table | **class** `Plate` |
+| a configuration | **instance** `Plate(100, 40, 3)` |
+| dimensions / custom properties | **attributes** `p.L`, `p.t` |
+| mass properties, evaluate | **methods** `p.mass()` |
 
-- structs/records → classes
-- Methods and encapsulation
-- Composition vs inheritance (assemblies vs derived parts)
-- Interfaces ≈ mates: agreed contact points
+## Why not just a dict?
 
-## Pattern for each concept {.small}
+```python
+plate = {"L": 100, "W": 40, "t": 3}
+plate["thk"]            # KeyError: a typo found only at run time
+volume(plate)           # which functions accept a plate? Unclear.
+```
 
-1. **Analogy** slide (SolidWorks)
-2. **Predict** — show code, students guess the result
-3. **Run** — step-through with `memviz` (see modules 01 & 07)
-4. **Investigate / Modify** — live `{pyodide}` cell
-5. **Make** — small exercise
+- A dict has **data** but no **behaviour**, and no guarantee about which keys exist.
+- A class **bundles** the data with the functions that belong to it, and defines its shape once.
+
+```{python}
+#| output: asis
+CODE = """
+class Plate:
+    def __init__(self, L, W, t):
+        self.L = L
+        self.W = W
+        self.t = t
+
+    def volume(self):
+        return self.L*self.W*self.t
+
+p1 = Plate(100, 40, 3)
+p2 = Plate(120, 50, 4)
+v = p1.volume()
+"""
+C = "ƒ class"
+P1 = ("P1", [100, 40, 3]); P2 = ("P2", [120, 50, 4])
+print(slides("Classes and instances", CODE, "python", [
+    Step("1-8", objs({"Plate": C}),
+         "`class` stores the **template**, the way `def` stored a recipe. No plate exists yet."),
+    Step("10,2-5", objs({"Plate": C}, ("__init__", {"self": Ref("P1")}), [P1], hl={"P1"}),
+         "Calling `Plate(...)` creates a new object. `__init__` fills in its attributes, and `self` is the **arrow to the new object**."),
+    Step("10", objs({"Plate": C, "p1": Ref("P1")}, None, [P1]),
+         "`p1` refers to the instance."),
+    Step("11", objs({"Plate": C, "p1": Ref("P1"), "p2": Ref("P2")}, None, [P1, P2], hl={"P2"}),
+         "A second instance: same template, its **own** values."),
+    Step("12,7-8", objs({"Plate": C, "p1": Ref("P1"), "p2": Ref("P2")},
+                        ("volume", {"self": Ref("P1"), "return": 12000}), [P1, P2],
+                        hl={"volume.return"}),
+         "`p1.volume()` passes `p1` in as `self`, so the method works on **that** plate."),
+    Step("12", objs({"Plate": C, "p1": Ref("P1"), "p2": Ref("P2"), "v": 12000}, None, [P1, P2],
+                    hl={"globals.v"}),
+         "This is the module 07 memory model again: names are arrows, and objects live on the heap."),
+], code_width=46))
+```
+
+## The modern shortcut: dataclasses
+
+```python
+from dataclasses import dataclass
+
+@dataclass
+class Plate:
+    L: float                     # mm
+    W: float
+    t: float
+    density: float = 2.70e-6     # kg/mm³, aluminium by default
+
+    def mass(self):
+        return self.L * self.W * self.t * self.density
+
+p = Plate(100, 40, 3)
+print(p)          # Plate(L=100, W=40, t=3, density=2.7e-06)
+p.mass()          # 0.0324
+```
+
+`@dataclass` writes `__init__` (and a readable `print`) for you. Use it for any "record with behaviour".
+
+## Encapsulation: the object guards itself
+
+```python
+@dataclass
+class Plate:
+    L: float
+    W: float
+    t: float
+
+    def __post_init__(self):            # runs right after __init__
+        if min(self.L, self.W, self.t) <= 0:
+            raise ValueError(f"dimensions must be positive, got {self}")
+```
+
+- Rules about valid data live **with the data**, so every `Plate` that exists is a valid one.
+- Code outside uses `p.mass()` and doesn't need to know how mass is computed. You can change the inside without breaking the outside.
+- `raise` stops the program with a clear error. Module 11 covers errors in depth.
+
+## Composition: assemblies contain parts
+
+```python
+@dataclass
+class Bolt:
+    size: str
+    unit_mass: float
+    qty: int = 1
+    def mass(self):
+        return self.unit_mass * self.qty
+
+@dataclass
+class Assembly:
+    name: str
+    parts: list
+    def mass(self):
+        return sum(p.mass() for p in self.parts)
+
+frame = Assembly("Frame", [Plate(100, 40, 3), Plate(120, 50, 4)])
+top   = Assembly("Top", [frame, Bolt("M8", 0.02, qty=8)])
+top.mass()        # 0.2572: recursion, without writing any
+```
+
+## Polymorphism: same question, different answers
+
+- `Assembly.mass()` calls `p.mass()` on each child **without asking what kind of thing it is**. Plates, bolts and other assemblies all answer the same question their own way.
+- That's **polymorphism**, and it's why the assembly tree from module 08 needs no `if "children" in node` checks here.
+- An assembly can contain assemblies, so `mass()` calls `mass()`: the recursion is built into the structure.
+
+::: {.analogy}
+**Mates** work the same way: a mate doesn't care what part it's attached to, only that the part has the right face or axis. A shared method name like `mass()` is that kind of agreed contact point, called an **interface**.
+:::
+
+## Inheritance: a derived part
+
+```python
+import math
+
+@dataclass
+class DrilledPlate(Plate):              # a Plate, plus holes
+    hole_d: float = 0.0
+    n_holes: int = 0
+
+    def mass(self):                     # override: subtract the holes
+        holes = self.n_holes * math.pi * (self.hole_d / 2) ** 2 * self.t
+        return (self.L * self.W * self.t - holes) * self.density
+
+DrilledPlate(100, 40, 3, hole_d=8, n_holes=4).mass()
+```
+
+- `DrilledPlate` **inherits** everything from `Plate` and **overrides** only what changes.
+- Use inheritance for a true "is a kind of" relationship. **Prefer composition** ("has a") otherwise, because deep inheritance trees become as fragile as deeply derived parts.
+
+## When to write a class
+
+| Write a function when… | Write a class when… |
+|---|---|
+| it transforms inputs into an output | data and behaviour belong together |
+| there's no state to keep | many instances share one shape |
+| e.g. `tip_deflection(F, L, …)` | e.g. `Plate`, `Assembly`, `Material` |
+
+::: {.small}
+Most ML code you'll meet (PyTorch models, scikit-learn estimators) is built from classes: `model = Regressor(...)`, then `model.fit(X, y)`, then `model.predict(X)`. Now you can read it.
+:::
+
+## Live: the classes (run me first)
+
+:::: {.columns}
+::: {.column width="55%"}
+```{pyodide}
+#| autorun: true
+from dataclasses import dataclass
+
+@dataclass
+class Plate:
+    L: float
+    W: float
+    t: float
+    density: float = 2.70e-6
+    def mass(self):
+        return self.L*self.W*self.t*self.density
+
+@dataclass
+class Bolt:
+    size: str
+    unit_mass: float
+    qty: int = 1
+    def mass(self):
+        return self.unit_mass * self.qty
+```
+:::
+::: {.column width="45%"}
+```{pyodide}
+#| autorun: true
+@dataclass
+class Assembly:
+    name: str
+    parts: list
+    def mass(self):
+        return sum(p.mass()
+                   for p in self.parts)
+```
+
+Both cells run when the deck loads. If you edit a class, **re-run its cell** before using it on the next slide.
+:::
+::::
 
 ::: {.notes}
-Stub — build out following the pattern in modules 01 and 07.
+These cells run automatically when the deck loads, and define the classes used on the next slide (quarto-live cells share one Python session, which I checked in the browser).
 :::
+
+## Live: build an assembly
+
+```{pyodide}
+frame = Assembly("Frame", [Plate(100, 40, 3), Plate(120, 50, 4)])
+top = Assembly("Top", [frame, Bolt("M8", 0.02, qty=8)])
+print(round(top.mass(), 4))
+
+# Modify 1: make one plate steel (density 7.85e-6). Which number do you change, and where?
+# Modify 2: add count_parts() to every class (previous slide),
+#           so that top.count_parts() returns 10 (bolts count by qty).
+```
+
+## Make
+
+Add a `cost()` method so that `top.cost()` works:
+
+- `Plate`: mass × material price per kg (add a `price_per_kg` attribute with a default).
+- `Bolt`: a `unit_cost` × `qty`.
+- `Assembly`: the sum of its parts **plus** a fixed `labour_cost` per assembly.
+
+::: {.notes}
+The point is that Assembly.cost() needs no changes when new part types are added, as long as they have cost(). Ask the group: what happens if a part type forgets to implement cost()? (AttributeError, which is module 11.)
+:::
+
+## Takeaways
+
+- A **class** is a template, and an **instance** is one concrete object made from it.
+- **Attributes** hold data and **methods** are functions that act on `self`.
+- `@dataclass` removes the boilerplate. Validate in `__post_init__`.
+- **Composition** (has-a) builds assemblies, and **polymorphism** lets them treat all children alike.
+- **Inheritance** (is-a) is for specialised variants. Use it sparingly.

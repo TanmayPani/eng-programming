@@ -1,6 +1,8 @@
 project:
   type: website
   output-dir: _site
+  resources:
+    - assets/video/*.mp4
   render:
     - index.qmd
     - modules/*/slides.qmd

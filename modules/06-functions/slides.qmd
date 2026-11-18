@@ -5,19 +5,9 @@ subtitle: "Part A — Foundations"
 
 ```{python}
 #| include: false
-from memviz import Diagram, Step, slides
+from memviz import Step, slides, stack_view as stack
 
 F = "ƒ recipe"
-
-def stack(*frames, hl=()):
-    """frames = (name, {var: value}); the last frame is the active one."""
-    d = Diagram(heap=False, stack_title="Call stack (newest at the bottom)", width=560,
-                row_h=48)
-    for i, (name, vs) in enumerate(frames):
-        f = d.frame(name, active=i == len(frames) - 1)
-        for k, v in vs.items():
-            f.var(k, v, highlight=f"{name}.{k}" in hl)
-    return d
 ```
 
 ## Opening the black box
