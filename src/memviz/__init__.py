@@ -30,7 +30,9 @@ from pathlib import Path
 
 _MARKER_IDS = itertools.count()
 
-__all__ = ["Diagram", "Frame", "Group", "Ref", "Step", "TraceTable", "flat", "slides", "stack_view"]
+__all__ = ["CallTree", "Diagram", "Frame", "Group", "Ref", "Step", "TraceTable", "flat", "slides", "stack_view"]
+
+from .tree import CallTree  # noqa: E402
 
 # Layout constants (px, in reveal.js slide coordinates)
 ROW_H = 58

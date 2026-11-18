@@ -50,3 +50,23 @@ table.mv-trace { border-collapse: collapse; font-family: "JetBrains Mono", ui-mo
 table.mv-trace th { font: 600 18px/1 "Source Sans Pro", Helvetica, Arial, sans-serif; color: var(--mv-muted); padding: 4px 18px; border-bottom: 2px solid var(--mv-frame-border); }
 table.mv-trace td { padding: 4px 18px; text-align: center; border-bottom: 1px solid var(--mv-frame-border); }
 table.mv-trace tr.hl td { background: var(--mv-hl); }
+
+/* Call trees (memviz.tree): nodes are HTML, edges are one SVG underneath. */
+.memviz.mv-tree { margin: 10px auto 0; }
+.memviz .mv-tedges { position: absolute; left: 0; top: 0; overflow: visible; }
+.memviz .mv-edge { fill: none; stroke: var(--mv-muted); stroke-width: 2.5; }
+.memviz .mv-tnode {
+  display: flex; align-items: center; justify-content: center; font-size: 24px;
+  background: var(--mv-frame-bg); border: 2px solid var(--mv-active); border-radius: 10px;
+}
+.memviz .mv-tnode.done { background: #e6f4ea; border-color: #2e8b57; }
+.memviz .mv-tval {
+  position: absolute; right: -14px; top: -16px; padding: 1px 9px; border-radius: 12px;
+  background: #2e8b57; color: #fff; font-size: 18px; font-weight: 600;
+}
+/* auto mode: play when the slide becomes current; re-entering the slide replays it */
+.memviz .mv-auto { opacity: 0; }
+.reveal section.present .memviz .mv-auto { animation: mv-pop .45s ease-out both; }
+.reveal section.present .memviz path.mv-auto { stroke-dasharray: 400; animation-name: mv-draw; }
+@keyframes mv-pop { from { opacity: 0; transform: translateY(-8px) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes mv-draw { from { opacity: 1; stroke-dashoffset: 400; } to { opacity: 1; stroke-dashoffset: 0; } }

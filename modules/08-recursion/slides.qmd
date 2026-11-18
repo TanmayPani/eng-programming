@@ -5,7 +5,22 @@ subtitle: "Part A — Foundations"
 
 ```{python}
 #| include: false
-from memviz import Step, TraceTable, Group, slides, stack_view as stack
+from memviz import CallTree, Step, TraceTable, Group, slides, stack_view as stack
+
+assy = {"name": "Assy", "children": [
+    {"name": "Frame", "children": [{"name": "Tube", "mass": 2.0},
+                                   {"name": "Plate", "mass": 1.2}]},
+    {"name": "Motor", "mass": 3.5}, {"name": "Bolt×8", "mass": 0.16}]}
+
+def mass(node):
+    if "children" not in node:
+        return node["mass"]
+    total = 0
+    for c in node["children"]:
+        total += mass(c)
+    return total
+
+TREE = CallTree.trace(mass, assy, label=lambda n: f"mass({n['name']})")
 ```
 
 ## An assembly is made of assemblies
@@ -14,7 +29,10 @@ from memviz import Step, TraceTable, Group, slides, stack_view as stack
 Open the FeatureManager tree of a top-level assembly: it contains **parts** and **sub-assemblies**, and each sub-assembly contains parts and sub-assemblies of its own. The structure is defined *in terms of itself*. That is **recursion**.
 :::
 
-{{< video ../../assets/video/RecursionTree.mp4 width="768" height="432" >}}
+```{python}
+#| output: asis
+print("```{=html}\n" + TREE.html("auto", step_s=0.7) + "\n```")
+```
 
 ## The idea in one sentence
 

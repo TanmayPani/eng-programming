@@ -51,11 +51,17 @@ print(slides("Aliasing", "a = [0, 1]\nb = a\nb.append(2)", "python", [
 - `flat({name: value}, hl={names})` gives a flat memory view with addresses (modules 01–04).
 - `TraceTable(headers, rows)` draws a tracing table, and `Group(diagram, table)` stacks them in one step (module 04).
 - `Diagram(row_h=48, cell_w=64)` compacts tall stacks or wide arrays. `obj(..., index_labels=[...])` relabels the cells (`[]` hides the labels).
+- `CallTree.trace(fn, *args, label=...)` runs a real recursive function and records its call tree;
+  `.html("auto", step_s=0.7)` auto-plays on slide entry (replays on re-entry), `.html("click")` makes
+  each call/return a fragment (`returns=False` for calls only). Used on module 08's opening slide.
 - Preview one diagram outside Quarto: `uv run python -m memviz --out demo.html`.
 
 Don't put a `##` heading directly before a `slides(...)` cell: it makes an empty slide. Step slides fit about 36 characters of code per line at the default 45% code column.
 
 ## Manim (optional)
+
+Prefer native in-slide animation (memviz / `CallTree`) over video; Manim is kept only for cases
+that can't be done natively. No deck currently embeds a video.
 
 Needs the Pango/Cairo dev headers (already present on this machine), and Python pinned to
 **3.12.12**. uv's old 3.12.0 build has clang-only CFLAGS baked in, which makes gcc fail to compile
