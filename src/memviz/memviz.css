@@ -43,3 +43,10 @@
 .memviz .mv-arrows marker path { fill: var(--mv-arrow); stroke: none; }
 
 .reveal .mv-counter { font-size: .5em; color: var(--mv-muted); letter-spacing: .05em; }
+
+.mv-group { display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
+.mv-group .memviz { margin: 0; }
+table.mv-trace { border-collapse: collapse; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 22px; margin: 0 !important; }
+table.mv-trace th { font: 600 18px/1 "Source Sans Pro", Helvetica, Arial, sans-serif; color: var(--mv-muted); padding: 4px 18px; border-bottom: 2px solid var(--mv-frame-border); }
+table.mv-trace td { padding: 4px 18px; text-align: center; border-bottom: 1px solid var(--mv-frame-border); }
+table.mv-trace tr.hl td { background: var(--mv-hl); }

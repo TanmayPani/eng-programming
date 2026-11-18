@@ -3,27 +3,194 @@ title: "04 · Loops"
 subtitle: "Part A — Foundations"
 ---
 
-## The SolidWorks analogy
+```{python}
+#| include: false
+from memviz import Group, Step, TraceTable, flat, slides
+
+def mem(**vals):
+    hl = vals.pop("_hl", ())
+    return flat(vals, hl)
+```
+
+## A linear pattern is a loop
 
 ::: {.analogy}
-Linear and circular patterns: repeat a feature N times with an increment.
+**Linear pattern:** 4 instances, 25 mm spacing. You describe the *rule* once, and SolidWorks repeats it. A **loop** does the same: one block of code, run once per instance.
 :::
 
-## In this module
+```python
+for i in range(4):        # i = 0, 1, 2, 3
+    x = i * 25
+    print("hole at", x)
+```
 
-- for (count-controlled) vs while (condition-controlled)
-- Tracing tables: animate the counter in memory
-- Off-by-one errors, infinite loops
-- Accumulators: sum, min/max, counting
+- `range(4)` gives **0, 1, 2, 3**: four values, *starting at 0*. The seed feature is instance 0.
+- The indented block is the **loop body**. It runs once per value of `i`.
 
-## Pattern for each concept {.small}
+```{python}
+#| output: asis
+CODE = """
+n = 4
+pitch = 25
+for i in range(n):
+    x = i * pitch
+    print(x)
+print("done")
+"""
+H = ["i", "x", "printed"]
+rows = []
+steps = [Step("1-2", Group(mem(n=4, pitch=25), TraceTable(H, [])),
+              "Set up. Nothing repeats yet.")]
+for i in range(4):
+    rows.append([i, i * 25, i * 25])
+    note = ("Line 3 gives `i` its next value. Then the body runs **with that value**."
+            if i == 0 else f"Back to line 3: `i` becomes {i}. Same body, new value.")
+    steps.append(Step("3-5", Group(mem(n=4, pitch=25, i=i, x=i * 25, _hl={"i", "x"}),
+                                   TraceTable(H, list(rows))), note))
+steps.append(Step("6", Group(mem(n=4, pitch=25, i=3, x=75), TraceTable(H, list(rows), hl_last=False)),
+                  "`range(4)` is used up, so execution continues after the loop. `i` keeps its last value, 3."))
+print(slides("Tracing a for loop", CODE, "python", steps))
+```
 
-1. **Analogy** slide (SolidWorks)
-2. **Predict** — show code, students guess the result
-3. **Run** — step-through with `memviz` (see modules 01 & 07)
-4. **Investigate / Modify** — live `{pyodide}` cell
-5. **Make** — small exercise
+## The tracing table
+
+The table on the last slides is the most useful debugging tool you'll learn: **one column per variable, one row per pass through the loop.**
+
+- When a loop gives the wrong answer, trace the **first two** and the **last** iteration by hand.
+- Most loop bugs are **off-by-one**: `range(n)` stops at `n - 1`.
+
+| You want | Write |
+|---|---|
+| 0, 1, …, n−1 | `range(n)` |
+| 1, 2, …, n | `range(1, n + 1)` |
+| 0, 5, 10, …, 45 | `range(0, 50, 5)` |
+| n−1 down to 0 | `range(n - 1, -1, -1)` |
+
+## Accumulators
+
+A loop that **builds up** a result: a sum, a count, a maximum.
+
+```python
+masses_kg = [0.42, 1.10, 0.08, 0.35]
+
+total = 0.0                 # 1. start from the neutral value
+heaviest = masses_kg[0]
+for m in masses_kg:         # 2. a for loop can walk any collection directly
+    total = total + m       # 3. update the result every pass
+    if m > heaviest:
+        heaviest = m
+
+print(total, heaviest)      # 1.95  1.1
+```
+
+::: {.small}
+`masses_kg` is a **list**, which is module 05. For now: a `for` loop can walk any collection directly, with no index needed.
+:::
+
+## while: repeat *until* a condition is met
+
+Use `for` when you know **how many** times. Use `while` when you know **when to stop**.
+
+```{python}
+#| output: asis
+CODE = """
+def deflection(h):  # module 01
+    return 13_500 / h**3
+
+h = 5
+while deflection(h) > 2.0:
+    h = h + 5
+print(h)
+"""
+H = ["h", "δ (mm)", "δ > 2.0 ?"]
+data = [(5, 108.0), (10, 13.5), (15, 4.0), (20, 1.6875)]
+steps, rows = [], []
+for k, (h, dl) in enumerate(data):
+    rows.append([h, f"{dl:g}", "yes, so repeat" if dl > 2 else "no, so stop"])
+    note = ("Check the condition **before** each pass." if k == 0 else
+            "Still too flexible, so make it 5 mm deeper." if dl > 2 else
+            "The condition is false, so the loop ends.")
+    steps.append(Step("5-6" if dl > 2 else "5", Group(mem(h=h, _hl={"h"}), TraceTable(H, list(rows))), note))
+steps.append(Step("7", Group(mem(h=20), TraceTable(H, list(rows), hl_last=False)),
+                  "Prints `20`: the first depth (in 5 mm steps) that meets a 2 mm limit."))
+print(slides("Iterating a design", CODE, "python", steps))
+```
 
 ::: {.notes}
-Stub — build out following the pattern in modules 01 and 07.
+`13_500 / h**3` is the module 01 cantilever with F = 500 N, L = 300 mm, b = 20 mm and steel: F·L³/(3·E·b·h³/12) = 4·F·L³/(E·b·h³) = 13 500 / h³. It's collapsed to one number so the loop fits on the slide.
 :::
+
+## Loops that never end
+
+```python
+h = 5
+while tip_deflection(500, 300, 200_000, 20, h) > 2.0:
+    print(h)          # forgot to change h, so the condition never changes
+```
+
+- If nothing in the body changes the condition, a `while` loop runs **forever**. Stop it with **Ctrl+C**.
+- Guard real searches with a limit, and use `break` to leave early:
+
+```python
+for h in range(5, 200, 5):     # never more than 39 tries
+    if tip_deflection(500, 300, 200_000, 20, h) <= 2.0:
+        break                  # jump out of the loop now
+print(h)
+```
+
+## Nested loops: a 2D pattern
+
+::: {.predict}
+How many times does `print` run?
+:::
+
+```python
+for row in range(3):
+    for col in range(4):
+        print("hole at", col * 25, row * 30)
+```
+
+. . .
+
+**12**: the inner loop runs completely for *each* pass of the outer loop, so 3 × 4.
+
+::: {.analogy}
+A 100 × 100 grid pattern is 10,000 instances, and you feel it in rebuild time. Nested loops multiply the same way. That cost is module 09.
+:::
+
+## Investigate & modify (live) {.smaller}
+
+```{pyodide}
+def tip_deflection(F, L, E, b, h):
+    return 4 * F * L**3 / (E * b * h**3)
+
+for h in range(5, 35, 5):
+    print(h, round(tip_deflection(500, 300, 200_000, 20, h), 3))
+
+# Modify 1: step by 1 mm instead of 5. What is the smallest h with deflection <= 2.0 mm?
+# Modify 2: use break so it stops at that h instead of printing them all.
+```
+
+## Make: a circular pattern
+
+Print the (x, y) centres of **6 holes** on a **100 mm PCD**, the first one at 0°.
+
+```{pyodide}
+import math
+
+n = 6
+pcd = 100
+# for each hole i: angle = 2π·i / n,  x = r·cos(angle),  y = r·sin(angle)
+```
+
+::: {.notes}
+Answer: r = 50, angle = 2 * math.pi * i / n, then print(round(x, 2), round(y, 2)). Expect values such as (25.0, 43.3) for i = 1. Extension: a start-angle offset parameter, then wrap it all in a `bolt_circle(n, pcd, start_deg)` function.
+:::
+
+## Takeaways
+
+- A **for** loop repeats a block once per item: a pattern with known instances. `range(n)` is 0 … n−1.
+- A **while** loop repeats *until* a condition is false. Make sure the body changes the condition.
+- Accumulators build up a result. Start them at the neutral value.
+- Nested loops **multiply** their counts.
+- When a loop misbehaves, write the **tracing table**.

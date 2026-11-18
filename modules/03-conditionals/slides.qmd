@@ -3,26 +3,163 @@ title: "03 · Conditionals & Boolean Logic"
 subtitle: "Part A — Foundations"
 ---
 
-## The SolidWorks analogy
+```{python}
+#| include: false
+from memviz import Step, flat, slides
+
+def mem(**vals):
+    hl = vals.pop("_hl", ())
+    return flat(vals, hl)
+```
+
+## Configurations are conditionals
 
 ::: {.analogy}
-Suppressing a feature based on the active configuration.
+"In the *Lightweight* configuration, suppress the rib." A configuration-specific suppression is an **if** statement: a condition decides which features take part in the rebuild.
 :::
 
-## In this module
+```python
+if config == "lightweight":
+    rib_suppressed = True
+else:
+    rib_suppressed = False
+```
 
-- if / else-if / else
-- Boolean operators and truth tables
-- Comparing floats safely (tolerances again)
+- The condition is an expression that evaluates to a `bool`.
+- **Indentation** marks which lines belong to each branch. In Python it's required syntax, not style.
 
-## Pattern for each concept {.small}
+## if / elif / else
 
-1. **Analogy** slide (SolidWorks)
-2. **Predict** — show code, students guess the result
-3. **Run** — step-through with `memviz` (see modules 01 & 07)
-4. **Investigate / Modify** — live `{pyodide}` cell
-5. **Make** — small exercise
+```{mermaid}
+%%| fig-width: 10
+%%{init: {"themeVariables": {"fontSize": "24px"}}}%%
+flowchart LR
+  S["sf = yield / stress"] --> C1{"sf ≥ 2.0?"}
+  C1 -- yes --> OK["'OK'"]
+  C1 -- no --> C2{"sf ≥ 1.5?"}
+  C2 -- yes --> M["'MARGINAL'"]
+  C2 -- no --> F["'FAIL'"]
+```
+
+Conditions are tested **top to bottom**. The **first** one that is true runs its branch, and the rest are skipped.
+
+```{python}
+#| output: asis
+CODE = """
+def check(stress, yield_strength):
+    sf = yield_strength / stress
+    if sf >= 2.0:
+        return "OK"
+    elif sf >= 1.5:
+        return "MARGINAL"
+    else:
+        return "FAIL"
+
+result = check(200, 250)
+"""
+print(slides("Tracing a decision", CODE, "python", [
+    Step("10,1", mem(stress=200, yield_strength=250, _hl={"stress", "yield_strength"}),
+         "Call `check` with stress 200 MPa and yield 250 MPa."),
+    Step("2", mem(stress=200, yield_strength=250, sf=1.25, _hl={"sf"}), ""),
+    Step("3", mem(stress=200, yield_strength=250, sf=1.25),
+         "`1.25 >= 2.0` gives `False`, so the CPU **skips** line 4."),
+    Step("5", mem(stress=200, yield_strength=250, sf=1.25),
+         "`1.25 >= 1.5` gives `False`, so it skips line 6."),
+    Step("7-8", mem(stress=200, yield_strength=250, sf=1.25, result="'FAIL'", _hl={"result"}),
+         "No condition was true, so the `else` branch runs."),
+]))
+```
+
+## Order matters
+
+::: {.predict}
+What does `check(100, 300)` return? The safety factor is 3.0.
+:::
+
+```python
+def check(stress, yield_strength):
+    sf = yield_strength / stress
+    if sf >= 1.5:
+        return "MARGINAL"
+    elif sf >= 2.0:
+        return "OK"
+    else:
+        return "FAIL"
+```
+
+. . .
+
+`"MARGINAL"`. `3.0 >= 1.5` is true, so the first branch wins and the `OK` branch can **never** run. With overlapping ranges, test the strictest condition first.
+
+## Comparisons and boolean operators
+
+| Operator | Meaning | | Operator | Meaning |
+|---|---|---|---|---|
+| `==` `!=` | equal, not equal | | `and` | both are true |
+| `<` `<=` `>` `>=` | ordering | | `or` | at least one is true |
+| `0 < x <= 10` | a range check (chained) | | `not` | flips it |
+
+```python
+fits = (od_mm <= bore_mm) and (length_mm <= 120)
+needs_review = (sf < 2.0) or (material == "unknown")
+```
+
+::: {.small}
+`and` / `or` **short-circuit**: if the left side already decides the answer, the right side isn't evaluated. That's why `x != 0 and 10 / x > 1` never divides by zero.
+:::
+
+## Floats again
+
+::: {.predict}
+Which branch runs?
+:::
+
+```python
+gap = 0.1 + 0.2
+if gap == 0.3:
+    print("on nominal")
+else:
+    print("off nominal")
+```
+
+. . .
+
+`off nominal`, for the reason from module 02. In conditions, compare floats with a tolerance:
+
+```python
+if math.isclose(gap, 0.3, abs_tol=1e-9):
+    print("on nominal")
+```
+
+## Investigate & modify (live) {.smaller}
+
+```{pyodide}
+def select_bolt(load_kN):
+    if load_kN <= 5:
+        return "M6"
+    elif load_kN <= 10:
+        return "M8"
+    else:
+        return "M10"
+
+for load in [3, 5, 7.5, 10, 12]:
+    print(load, select_bolt(load))
+
+# Modify 1: loads above 20 kN should return "SPECIAL" (review needed).
+# Modify 2: negative loads are invalid. Return "ERROR" for them. Where does that check go?
+```
+
+## Make
+
+Write `fits(shaft_d, hole_d, min_clearance, max_clearance)` that returns `"interference"`, `"too tight"`, `"OK"` or `"too loose"` for a shaft in a hole, based on the clearance `hole_d - shaft_d`.
 
 ::: {.notes}
-Stub — build out following the pattern in modules 01 and 07.
+Watch for: the order of branches (interference, meaning negative clearance, first), and boundary cases. Should exactly `min_clearance` count as OK? That's a spec decision, and the code has to make it explicit.
 :::
+
+## Takeaways
+
+- An `if` picks which lines run, the way a configuration picks which features rebuild.
+- `elif` chains are tested **top to bottom**, and the first true condition wins, so order matters.
+- Use `and`, `or` and `not` to combine conditions. They short-circuit.
+- In conditions, compare floats with a **tolerance**.

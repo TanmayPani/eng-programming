@@ -30,7 +30,7 @@ from pathlib import Path
 
 _MARKER_IDS = itertools.count()
 
-__all__ = ["Diagram", "Frame", "Ref", "Step", "slides"]
+__all__ = ["Diagram", "Frame", "Group", "Ref", "Step", "TraceTable", "flat", "slides"]
 
 # Layout constants (px, in reveal.js slide coordinates)
 ROW_H = 58
@@ -48,10 +48,10 @@ def _esc(v) -> str:
     return html.escape(str(v))
 
 
-def _cell_w(c) -> float:
+def _cell_w(c, base=CELL_W) -> float:
     if isinstance(c, Ref):
-        return CELL_W
-    return max(CELL_W, 16 * len(str(c)) + 22)
+        return base
+    return max(base, 16 * len(str(c)) + 22)
 
 
 def _slug(s: str) -> str:
@@ -103,13 +103,16 @@ class _Obj:
     highlight: set[int]
     pos: tuple[float, float] | None
     garbage: bool
+    index_labels: list | None = None
 
 
 class Diagram:
     """One snapshot of memory: a stack column of frames and a heap column."""
 
-    def __init__(self, width=640, height=520, *, heap=True,
-                 stack_title="Stack", heap_title="Heap", stack_w=None):
+    def __init__(self, width=640, height=None, *, heap=True,
+                 stack_title="Stack", heap_title="Heap", stack_w=None,
+                 row_h=ROW_H, cell_w=CELL_W):
+        self.row_h, self.cell_w = row_h, cell_w
         self.width, self.height = width, height
         self.heap = heap
         self.stack_title, self.heap_title = stack_title, heap_title
@@ -125,14 +128,15 @@ class Diagram:
         return f
 
     def obj(self, id, cells, *, label=None, highlight=(), pos=None,
-            garbage=False) -> "Diagram":
+            garbage=False, index_labels=None) -> "Diagram":
         """Heap object. `cells` is a list (shown as indexed slots) or a single
         value. `pos=(dx, dy)` overrides auto placement inside the heap area.
-        `garbage=True` greys it out (unreachable)."""
+        `garbage=True` greys it out (unreachable). `index_labels` replaces the
+        0..n-1 labels under the cells (pass [] to hide them)."""
         if not isinstance(cells, list):
             cells, label = [cells], label if label is not None else ""
         self.objs.append(_Obj(id, label if label is not None else "list",
-                              cells, set(highlight), pos, garbage))
+                              cells, set(highlight), pos, garbage, index_labels))
         return self
 
     # --- layout ---------------------------------------------------------
@@ -143,20 +147,20 @@ class Diagram:
             self.stack_w += self._addr_w
         y = 32
         for f in self.frames:
-            h = FRAME_HEAD + len(f.vars) * ROW_H + FRAME_PAD
+            h = FRAME_HEAD + len(f.vars) * self.row_h + FRAME_PAD
             boxes[f"fr:{f.name}"] = _Box(f"fr:{f.name}", 0, y, self.stack_w, h)
             for i, v in enumerate(f.vars):
-                vy = y + FRAME_HEAD + i * ROW_H
+                vy = y + FRAME_HEAD + i * self.row_h
                 boxes[f"{f.name}.{v.name}"] = _Box(
                     f"{f.name}.{v.name}", FRAME_PAD + NAME_W, vy + 4,
-                    VAL_W, ROW_H - 8)
+                    VAL_W, self.row_h - 8)
             y += h + FRAME_GAP
 
         hx0 = self.stack_w + 110
         hy = 32
         for o in self.objs:
-            w = sum(_cell_w(c) for c in o.cells) or CELL_W
-            h = OBJ_HEAD + ROW_H
+            w = sum(_cell_w(c, self.cell_w) for c in o.cells) or self.cell_w
+            h = OBJ_HEAD + self.row_h
             if o.pos is not None:
                 x, yy = hx0 + o.pos[0], 32 + o.pos[1]
             else:
@@ -168,6 +172,8 @@ class Diagram:
     # --- rendering ------------------------------------------------------
     def html(self) -> str:
         b = self._layout()
+        if self.height is None:  # grow to fit contents
+            self.height = int(max((x.y + x.h for x in b.values()), default=40) + 30)
         out = [f'<div class="memviz" data-id="memviz" style="width:{self.width}px;'
                f'height:{self.height}px">']
         out.append(f'<div class="mv-title" data-id="mv-st" style="left:0;top:0">'
@@ -210,15 +216,19 @@ class Diagram:
                        f'<span class="mv-olabel">{_esc(o.label)}</span></div>')
             cx = ob.x
             for i, c in enumerate(o.cells):
-                cw, cy = _cell_w(c), ob.y + OBJ_HEAD
+                cw, cy = _cell_w(c, self.cell_w), ob.y + OBJ_HEAD
                 is_ref = isinstance(c, Ref)
                 ccls = "mv-cell" + (" hl" if i in o.highlight else "") + (" ref" if is_ref else "")
                 txt = "&bull;" if is_ref else _esc(c)
-                idx = f'<span class="mv-idx">{i}</span>' if len(o.cells) > 1 or o.label == "list" else ""
+                if o.index_labels is not None:
+                    lab = o.index_labels[i] if i < len(o.index_labels) else ""
+                else:
+                    lab = i if len(o.cells) > 1 or o.label == "list" else ""
+                idx = f'<span class="mv-idx">{_esc(lab)}</span>' if lab != "" else ""
                 out.append(f'<div class="{ccls}" data-id="oc-{_slug(o.id)}-{i}" style="left:{cx}px;'
-                           f'top:{cy}px;width:{cw}px;height:{ROW_H}px">{txt}{idx}</div>')
+                           f'top:{cy}px;width:{cw}px;height:{self.row_h}px">{txt}{idx}</div>')
                 if is_ref:
-                    arrows.append(((cx + cw / 2, cy + ROW_H / 2), c.target, f"{_slug(o.id)}-{i}"))
+                    arrows.append(((cx + cw / 2, cy + self.row_h / 2), c.target, f"{_slug(o.id)}-{i}"))
                 cx += cw
 
         out.append(self._svg_arrows(arrows, b))
@@ -239,7 +249,7 @@ class Diagram:
                 bulge = max(sx, ex) + 70
                 d = f"M{sx},{sy} C{bulge},{sy} {bulge},{ey} {ex + 4},{ey}"
             elif t.x > sx + 40:
-                ex, ey = t.x, t.y + OBJ_HEAD + ROW_H / 2
+                ex, ey = t.x, t.y + OBJ_HEAD + self.row_h / 2
                 mx = (sx + ex) / 2
                 d = f"M{sx},{sy} C{mx},{sy} {mx},{ey} {ex - 3},{ey}"
             elif t.y + t.h < sy:
@@ -260,6 +270,44 @@ class Diagram:
 
     def _var_ids(self):
         return {f"{f.name}.{v.name}" for f in self.frames for v in f.vars}
+
+
+def flat(vals: dict, hl=(), *, title="Memory", width=420, addr_base=0x1000) -> Diagram:
+    """Flat memory view (no stack/heap split): one box per name, with addresses.
+    `hl` is a set of names to highlight."""
+    d = Diagram(heap=False, stack_title=title, width=width)
+    f = d.frame(title.lower())
+    for i, (k, v) in enumerate(vals.items()):
+        f.var(k, v, addr=f"0x{addr_base + 8 * i:04x}", highlight=k in hl)
+    return d
+
+
+class TraceTable:
+    """A tracing table: one column per variable, one row per iteration.
+    Rows keep stable ids, so new rows fade in under auto-animate."""
+
+    def __init__(self, headers, rows, *, hl_last=True):
+        self.headers, self.rows, self.hl_last = list(headers), list(rows), hl_last
+
+    def html(self) -> str:
+        h = "".join(f"<th>{_esc(c)}</th>" for c in self.headers)
+        body = []
+        for i, r in enumerate(self.rows):
+            cls = ' class="hl"' if self.hl_last and i == len(self.rows) - 1 else ""
+            cells = "".join(f"<td>{_esc(c)}</td>" for c in r)
+            body.append(f'<tr data-id="tr-{i}"{cls}>{cells}</tr>')
+        return (f'<table class="mv-trace" data-id="mv-trace"><thead><tr>{h}</tr></thead>'
+                f'<tbody>{"".join(body)}</tbody></table>')
+
+
+class Group:
+    """Stack several renderables (Diagram, TraceTable) vertically in one step."""
+
+    def __init__(self, *items):
+        self.items = items
+
+    def html(self) -> str:
+        return '<div class="mv-group">' + "".join(i.html() for i in self.items) + "</div>"
 
 
 @dataclass

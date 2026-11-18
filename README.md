@@ -18,7 +18,7 @@ Always run Quarto through `uv run` so it picks up the project venv (and `memviz`
 | Path | What |
 |---|---|
 | `index.qmd` | course map (generated from `modules/_index.json`) |
-| `modules/NN-slug/slides.qmd` | one reveal.js deck per module (01 and 07 are complete; the rest are stubs) |
+| `modules/NN-slug/slides.qmd` | one reveal.js deck per module (01–07 are complete; 08–16 are stubs) |
 | `modules/_metadata.yml` | shared deck settings (`live-revealjs` format, theme, size) |
 | `theme.scss` | deck theme + `.analogy` / `.predict` callouts |
 | `src/memviz/` | memory-diagram generator for auto-animate step-throughs |
@@ -48,10 +48,12 @@ print(slides("Aliasing", "a = [0, 1]\nb = a\nb.append(2)", "python", [
 - `frame(name, active=)` → `.var(name, value, addr=, highlight=)`; a value of `Ref("obj_id")` or
   `Ref("frame.var")` draws an arrow (heap reference or C pointer).
 - `obj(id, cells, label=, highlight={idx}, pos=(dx, dy), garbage=)` → a heap object; cells may be `Ref`s too.
-- `Diagram(heap=False, stack_title="Memory")` gives a flat memory view (module 01).
+- `flat({name: value}, hl={names})` gives a flat memory view with addresses (modules 01–04).
+- `TraceTable(headers, rows)` draws a tracing table, and `Group(diagram, table)` stacks them in one step (module 04).
+- `Diagram(row_h=48, cell_w=64)` compacts tall stacks or wide arrays. `obj(..., index_labels=[...])` relabels the cells (`[]` hides the labels).
 - Preview one diagram outside Quarto: `uv run python -m memviz --out demo.html`.
 
-Don't put a `##` heading directly before a `slides(...)` cell: it makes an empty slide.
+Don't put a `##` heading directly before a `slides(...)` cell: it makes an empty slide. Step slides fit about 36 characters of code per line at the default 45% code column.
 
 ## Manim (optional)
 

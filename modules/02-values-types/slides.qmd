@@ -3,27 +3,209 @@ title: "02 · Values, Types & Variables"
 subtitle: "Part A — Foundations"
 ---
 
-## The SolidWorks analogy
+```{python}
+#| include: false
+from memviz import Diagram, Step, flat, slides
+
+def mem(**vals):
+    hl = vals.pop("_hl", ())
+    return flat(vals, hl)
+
+def bits(label, cells, hl=(), places=()):
+    d = Diagram(stack_title="", heap_title="", width=760)
+    d.heap, d.stack_w = True, -110  # heap-only view
+    d.obj("b", cells, label=label, highlight=hl, index_labels=list(places))
+    return d
+```
+
+## Every dimension has a kind
 
 ::: {.analogy}
-Driving dimensions and global variables: named numbers with units.
+In SolidWorks a **length**, an **angle** and an **instance count** are different kinds of value. You can't type `3.5` into a pattern's instance count, and `25°` isn't a length. Programs work the same way: every value has a **type**.
 :::
 
-## In this module
+| Type | Example | What it's for |
+|---|---|---|
+| `int` | `4`, `-12`, `1_000_000` | counts, indices, IDs |
+| `float` | `25.4`, `2.1e5`, `0.1` | measurements, anything continuous |
+| `bool` | `True`, `False` | yes/no, pass/fail, suppressed |
+| `str` | `"6061-T6"`, `'M8'` | names, materials, part numbers |
 
-- int, float, bool, string — and why the type matters
-- Bits & bytes in one slide
-- Float precision: `0.1 + 0.2 != 0.3` and engineering tolerances
-- Expressions and operator precedence
+## The type decides what an operation means
 
-## Pattern for each concept {.small}
+::: {.predict}
+What does each line produce?
+:::
 
-1. **Analogy** slide (SolidWorks)
-2. **Predict** — show code, students guess the result
-3. **Run** — step-through with `memviz` (see modules 01 & 07)
-4. **Investigate / Modify** — live `{pyodide}` cell
-5. **Make** — small exercise
+```python
+120 + 40
+"120" + "40"
+"120" + 40
+"M8" * 3
+```
+
+. . .
+
+```python
+160            # int + int       → addition
+"12040"        # str + str       → joining text
+TypeError      # str + int       → refuses to guess
+"M8M8M8"       # str * int       → repetition
+```
+
+The same `+` symbol does different things depending on the types it's given. A **TypeError** is the language protecting you.
+
+## The CSV bug
+
+Everything you read from a file or a form arrives as **text**.
+
+```{python}
+#| output: asis
+CODE = """
+a = "120"   # from a CSV
+b = "40"
+total = a + b
+total_mm = int(a) + int(b)
+"""
+print(slides("The CSV bug", CODE, "python", [
+    Step("1-2", mem(a="'120'", b="'40'"),
+         "The quotes in the boxes mean these are **text**, not numbers."),
+    Step("3", mem(a="'120'", b="'40'", total="'12040'", _hl={"total"}),
+         "No error at all. It *silently* joins the text. That's worse than a crash."),
+    Step("4", mem(a="'120'", b="'40'", total="'12040'", total_mm=160, _hl={"total_mm"}),
+         "Convert at the boundary with `int()`, `float()` or `str()`, then compute."),
+]))
+```
+
+## What's actually in the box: bits {.smaller}
+
+```{python}
+#| output: asis
+print("```{=html}\n" + bits("int8: 13 = 8 + 4 + 1", list("00001101"), hl={4, 5, 7},
+                              places=[128, 64, 32, 16, 8, 4, 2, 1]).html() + "\n```")
+```
+
+- Every box is a row of **bits**. 8 bits = 1 **byte**. A Python `int` grows as needed; in C an `int` is usually 4 bytes.
+- A `float` is 8 bytes (64 bits) split into **sign · exponent · mantissa**, which is scientific notation in base 2:
+
+```{python}
+#| output: asis
+print("```{=html}\n" + bits("float64", ["sign: 1 bit", "exponent: 11 bits", "mantissa: 52 bits"]).html() + "\n```")
+```
 
 ::: {.notes}
-Stub — build out following the pattern in modules 01 and 07.
+Keep this to one slide. The point is only that a float has *finite* precision (52 bits of mantissa ≈ 15–16 significant digits), which sets up the next slide.
 :::
+
+## Floats are approximations
+
+::: {.predict}
+True or False?
+:::
+
+```python
+0.1 + 0.2 == 0.3
+```
+
+. . .
+
+```python
+>>> 0.1 + 0.2
+0.30000000000000004
+>>> 0.1 + 0.2 == 0.3
+False
+```
+
+`0.1` has no exact binary form, just as ⅓ has no exact decimal form. Every float carries a tiny error.
+
+::: {.analogy}
+You already know how to handle this: **tolerances**. Never ask whether two floats are *equal*; ask whether they're *within tolerance*.
+:::
+
+## Compare floats with a tolerance
+
+```python
+import math
+
+math.isclose(0.1 + 0.2, 0.3)                # True (rel. tol 1e-9)
+math.isclose(25.400, 25.4004, abs_tol=1e-3)  # True (1 µm, in mm)
+abs(measured - nominal) <= 0.05             # same idea, by hand
+```
+
+- `==` on floats is almost always a bug.
+- Errors **accumulate**: adding `0.1` ten thousand times does not give exactly `1000.0`.
+- For counts, use `int`, which is exact.
+
+::: {.notes}
+If a student tries `sum(0.1 for _ in range(10_000))` they'll get exactly `1000.0`: Python 3.12+ `sum()` uses compensated summation. A plain `+=` loop gives `1000.0000000001588`. That's a good moment to note that library functions often handle numerics better than hand-written loops (a theme for module 13).
+:::
+
+## Arithmetic operators
+
+::: {.predict}
+Predict each result.
+:::
+
+```python
+7 / 2      7 // 2      7 % 2      2 ** 10      -7 // 2
+```
+
+. . .
+
+| Expression | Result | Meaning |
+|---|---|---|
+| `7 / 2` | `3.5` | true division, always gives a float |
+| `7 // 2` | `3` | floor division: how many *whole* 2s fit |
+| `7 % 2` | `1` | remainder ("is it even?" `n % 2 == 0`) |
+| `2 ** 10` | `1024` | power |
+| `-7 // 2` | `-4` | floors **toward −∞**, not toward zero. Surprise! |
+
+Precedence works as in maths: `**` first, then `* / // %`, then `+ -`. Use parentheses whenever you're unsure.
+
+## Units are not types
+
+```python
+force = 4.45     # N? lbf? kN?
+```
+
+The computer has no idea. In 1999 NASA lost the **Mars Climate Orbiter** because one team's software produced lbf·s and another's expected N·s.
+
+- **Put units in names**: `force_N`, `length_mm`, `E_MPa`.
+- **Pick one unit system** per program (mm–N–MPa works nicely), and convert only at the edges.
+- Libraries such as `pint` attach real units to numbers. That's worth knowing for later.
+
+## Investigate & modify (live) {.smaller}
+
+```{pyodide}
+import math
+total = 0.0
+for _ in range(10_000):
+    total += 0.1
+print(total, total == 1000.0, math.isclose(total, 1000.0))
+
+length_in = "2.5"          # from a spreadsheet
+# Modify: convert length_in to millimetres as a float (1 in = 25.4 mm)
+length_mm = ...
+print(length_mm)
+```
+
+## Make
+
+Write `is_within_tol(measured, nominal, tol)` that returns `True` if a measured dimension is within ± `tol` of nominal. Test it with:
+
+```python
+is_within_tol(25.43, 25.40, 0.05)   # True
+is_within_tol(25.46, 25.40, 0.05)   # False
+is_within_tol(0.1 + 0.2, 0.3, 1e-9) # True
+```
+
+::: {.notes}
+Answer: `return abs(measured - nominal) <= tol`. Discuss with the group why `25.45` vs `25.40` with `tol=0.05` is a borderline case. Float error can push it either way, which is exactly why real specs say how the limit itself is treated.
+:::
+
+## Takeaways
+
+- Every value has a **type** (`int`, `float`, `bool`, `str`), and the type decides what operations mean.
+- Data from files arrives as **text**. Convert it once, at the boundary.
+- **Floats are approximations**. Compare them with a tolerance, never with `==`.
+- The computer doesn't track **units**, so put them in your names.

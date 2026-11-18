@@ -3,27 +3,217 @@ title: "05 · Arrays & Collections"
 subtitle: "Part A — Foundations"
 ---
 
-## The SolidWorks analogy
+```{python}
+#| include: false
+from memviz import Diagram, Ref, Step, slides
+
+def heap_only(*objs, width=760, cell_w=80):
+    """Objects without a stack column. objs = (id, cells, kwargs) tuples."""
+    d = Diagram(stack_title="", heap_title="", width=width, cell_w=cell_w)
+    d.stack_w = -110
+    for oid, cells, kw in objs:
+        d.obj(oid, cells, **kw)
+    return d
+
+def raw(d):
+    return "```{=html}\n" + d.html() + "\n```"
+```
+
+## A design table is a collection
 
 ::: {.analogy}
-Design tables: rows of configurations, columns of parameters.
+A **design table** holds many values under one name: rows are configurations and columns are parameters. Code has the same thing: **arrays** (Python calls them *lists*) for ordered values, and **dictionaries** for values looked up by name.
 :::
 
-## In this module
+```python
+thickness_mm = [3.0, 5.0, 8.0, 10.0, 12.0]       # list: ordered, by position
+part = {"material": "6061-T6", "mass_kg": 0.42}  # dict: by name
+```
 
-- Arrays as contiguous memory; indexing from 0
-- 2D arrays as matrices (row-major)
-- Dynamic lists vs fixed arrays
-- Dictionaries / maps: lookup by name
+## An array is boxes side by side {.smaller}
 
-## Pattern for each concept {.small}
+```{python}
+#| output: asis
+print(raw(heap_only(("t", [3.0, 5.0, 8.0, 10.0, 12.0],
+                     dict(label="thickness_mm: 5 floats starting at 0x2000", highlight={2})))))
+```
 
-1. **Analogy** slide (SolidWorks)
-2. **Predict** — show code, students guess the result
-3. **Run** — step-through with `memviz` (see modules 01 & 07)
-4. **Investigate / Modify** — live `{pyodide}` cell
-5. **Make** — small exercise
+- **Index** = position, **starting at 0**. `thickness_mm[2]` is `8.0`, the *third* item.
+- The boxes are **contiguous** (next to each other in memory), so item `i` is at `start + i × 8 bytes`, and `[2]` is at `0x2010`. The CPU jumps straight there with no searching. That's why indexing is instant at any size.
+- `len(thickness_mm)` is `5`, so valid indices are `0 … 4`.
+
+## Indexing and slicing {.smaller}
+
+::: {.predict}
+What does each expression give?
+:::
+
+```python
+t = [3.0, 5.0, 8.0, 10.0, 12.0]
+t[0]      t[-1]      t[1:3]      t[:2]      t[5]
+```
+
+. . .
+
+| Expression | Result | |
+|---|---|---|
+| `t[0]` | `3.0` | the first item |
+| `t[-1]` | `12.0` | negative indices count from the end |
+| `t[1:3]` | `[5.0, 8.0]` | a **slice**: start included, **stop excluded** (like `range`) |
+| `t[:2]` | `[3.0, 5.0]` | omitted start means "from the beginning" |
+| `t[5]` | `IndexError` | there is no sixth item |
+
+```{python}
+#| output: asis
+def grow(cells, i=None, hl=None):
+    d = Diagram(stack_title="Names", heap_title="Objects")
+    f = d.frame("globals", active=True).var("xs", Ref("L"))
+    if i is not None:
+        f.var("i", i, highlight=True)
+    d.obj("L", cells, label="list" if cells else "list (empty)",
+          highlight={hl} if hl is not None else ())
+    return d
+
+CODE = """
+xs = []
+for i in range(3):
+    xs.append(i * 25)
+print(xs[1], len(xs))
+"""
+print(slides("Building a list in a loop", CODE, "python", [
+    Step("1", grow([]), "An empty list. `xs` is a name pointing at it (more on arrows in module 07)."),
+    Step("2-3", grow([0], 0, 0), "`.append` adds one item to the end."),
+    Step("2-3", grow([0, 25], 1, 1), ""),
+    Step("2-3", grow([0, 25, 50], 2, 2), "Same loop as module 04, but now the results are **kept**."),
+    Step("4", grow([0, 25, 50], 2), "Prints `25 3`."),
+]))
+```
+
+## Looping over a list
+
+```python
+thickness_mm = [3.0, 5.0, 8.0]
+
+for t in thickness_mm:                    # just the values
+    print(t)
+
+for i, t in enumerate(thickness_mm):      # index and value together
+    print("config", i, "thickness", t)
+
+doubled = [2 * t for t in thickness_mm]   # build a new list in one line
+```
+
+::: {.small}
+The last line is a **list comprehension**: a loop written as an expression. It's very common in Python, so read it as "2·t for each t in thickness_mm".
+:::
+
+```{python}
+#| output: asis
+CODE = """
+# rows: configs
+# cols: length, width, thk
+table = [
+    [10, 40, 3.0],
+    [12, 40, 3.0],
+    [12, 50, 4.0],
+]
+w = table[2][1]
+"""
+rows = [[10, 40, 3.0], [12, 40, 3.0], [12, 50, 4.0]]
+flatcells = [v for r in rows for v in r]
+def t2d(hl_row=None, hl_flat=None):
+    objs = [(f"r{k}", r, dict(label=f"row {k}", pos=(0, k * 100),
+             highlight={1} if k == hl_row else ())) for k, r in enumerate(rows)]
+    objs.append(("flat", flatcells, dict(label="the same table in memory, row after row",
+                 pos=(0, 330), highlight={hl_flat} if hl_flat is not None else ())))
+    return heap_only(*objs, width=600, cell_w=64)
+
+print(slides("A table is rows of rows", CODE, "python", [
+    Step("3-7", t2d(), "A list of lists: each row is one configuration."),
+    Step("8", t2d(hl_row=2), "`table[2]` picks the row, then `[1]` picks the column: **50**."),
+    Step("8", t2d(hl_row=2, hl_flat=7),
+         "Stored **row-major**: element `[r][c]` sits at flat position `r × ncols + c` = 2 × 3 + 1 = **7**."),
+], code_width=38))
+```
 
 ::: {.notes}
-Stub — build out following the pattern in modules 01 and 07.
+Honest caveat for sharp students: a Python list of lists is really a list of *arrows* to separate row lists (module 07). NumPy arrays (module 13) are stored truly flat like the bottom row, which is why they're fast.
 :::
+
+## Dictionaries: look up by name {.smaller}
+
+```python
+part = {
+    "name": "bracket",
+    "material": "6061-T6",
+    "mass_kg": 0.42,
+    "qty": 4,
+}
+part["mass_kg"]            # 0.42
+part["qty"] = 6            # change a value
+part["finish"] = "anodise" # add a new key
+"finish" in part           # True
+```
+
+```{python}
+#| output: asis
+print(raw(heap_only(("p", ["'name': 'bracket'", "'material': '6061-T6'", "'mass_kg': 0.42", "'qty': 6"],
+                     dict(label="dict: key → value", highlight={2})), width=1100)))
+```
+
+Use a list when **position** matters, and a dict when **names** matter. A dict is like a custom-property table.
+
+## A BOM is a list of dicts
+
+```python
+bom = [
+    {"name": "plate",   "mass_kg": 1.20, "qty": 1},
+    {"name": "bracket", "mass_kg": 0.42, "qty": 4},
+    {"name": "bolt M8", "mass_kg": 0.02, "qty": 16},
+]
+
+for item in bom:
+    print(item["name"], item["mass_kg"] * item["qty"])
+```
+
+::: {.analogy}
+Every row of a BOM or a design table has the same keys. Later, `pandas` (module 13) turns exactly this shape into a spreadsheet-like table.
+:::
+
+## Investigate & modify (live) {.smaller}
+
+```{pyodide}
+bom = [
+    {"name": "plate",   "mass_kg": 1.20, "qty": 1},
+    {"name": "bracket", "mass_kg": 0.42, "qty": 4},
+    {"name": "bolt M8", "mass_kg": 0.02, "qty": 16},
+]
+
+total = 0.0
+for item in bom:
+    total += item["mass_kg"] * item["qty"]
+print("assembly mass:", round(total, 3), "kg")
+
+# Modify 1: add a "shaft" (0.85 kg, qty 2) to the BOM. Change data only, not the loop.
+# Modify 2: print the name of the heaviest line item (mass × qty).
+```
+
+## Make
+
+Given a design table as a list of lists `[length, width, thickness]` in mm, write `volumes(table)` that returns a **list** of plate volumes, one per configuration.
+
+```python
+volumes([[100, 40, 3], [120, 40, 3], [120, 50, 4]])
+# → [12000, 14400, 24000]
+```
+
+::: {.notes}
+Two solutions are worth showing: an accumulator loop with append, and a list comprehension `[l * w * t for l, w, t in table]`. The second unpacks each row, which is a good moment to introduce tuple unpacking.
+:::
+
+## Takeaways
+
+- A **list/array** stores values in order. Indices start at **0**, and slices exclude the stop.
+- Arrays are contiguous, so item `i` is found **instantly** by arithmetic.
+- 2D tables are rows of rows, stored **row-major**.
+- A **dict** looks values up by name. A list of dicts is a table: a BOM, a design table.

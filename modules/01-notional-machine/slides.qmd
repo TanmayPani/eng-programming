@@ -7,16 +7,11 @@ pyodide:
 
 ```{python}
 #| include: false
-from memviz import Diagram, Step, slides
+from memviz import Step, flat, slides
 
 def mem(**vals):
-    """Flat memory: one frame called 'memory', addresses shown."""
     hl = vals.pop("_hl", ())
-    d = Diagram(heap=False, stack_title="Memory", width=420)
-    f = d.frame("memory")
-    for i, (k, v) in enumerate(vals.items()):
-        f.var(k, v, addr=f"0x{0x1000 + 8 * i:04x}", highlight=k in hl)
-    return d
+    return flat(vals, hl)
 ```
 
 ## A program is a feature tree for computation
@@ -36,7 +31,7 @@ def mem(**vals):
 ```python
 length = 120          # 1
 width  = 40           # 2
-area   = length*width # 3  uses 1 and 2
+area   = length*width # 3 uses 1, 2
 print(area)           # 4
 ```
 :::

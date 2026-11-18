@@ -3,28 +3,211 @@ title: "06 · How a Function Call Works"
 subtitle: "Part A — Foundations"
 ---
 
-## The SolidWorks analogy
+```{python}
+#| include: false
+from memviz import Diagram, Step, slides
+
+F = "ƒ recipe"
+
+def stack(*frames, hl=()):
+    """frames = (name, {var: value}); the last frame is the active one."""
+    d = Diagram(heap=False, stack_title="Call stack (newest at the bottom)", width=560,
+                row_h=48)
+    for i, (name, vs) in enumerate(frames):
+        f = d.frame(name, active=i == len(frames) - 1)
+        for k, v in vs.items():
+            f.var(k, v, highlight=f"{name}.{k}" in hl)
+    return d
+```
+
+## Opening the black box
 
 ::: {.analogy}
-Opening up the library feature: what happens inside when it rebuilds.
+In module 01 a function was a library feature: inputs go in and one value comes out. Now we open it up and look at what happens inside during the "rebuild", i.e. the **call**.
 :::
 
-## In this module
+Three questions this module answers:
 
-- Recap: functions as formulas (module 01). Now we open the black box
-- **The call stack**: each call gets its own frame (animated with `memviz`)
-- Scope: local vs. global, and why a function can't see your variables
-- Arguments: positional, keyword and default values
-- Pure functions vs. side effects (sets up module 07: what happens when you pass a list)
+1. Where do the parameters `b` and `h` *live* while the function runs?
+2. Why can't a function see the variables of the code that called it?
+3. What survives after the function returns?
 
-## Pattern for each concept {.small}
+```{python}
+#| output: asis
+CODE = """
+def area(b, h):
+    return b * h
 
-1. **Analogy** slide (SolidWorks)
-2. **Predict**: show code, students guess the result
-3. **Run**: step-through with `memviz` (see modules 01 & 07)
-4. **Investigate / Modify**: live `{pyodide}` cell
-5. **Make**: small exercise
+def stress(F, b, h):
+    A = area(b, h)
+    return F / A
 
-::: {.notes}
-Stub. Build out following the pattern in modules 01 and 07. Reuse the stack-frame diagrams from 07's "By value (C)" for the first call-stack walkthrough.
+s = stress(12_000, 20, 10)
+print(s)
+"""
+G = {"area": F, "stress": F}
+print(slides("The call stack", CODE, "python", [
+    Step("1-4", stack(("globals", G)),
+         "`def` stores two recipes. Nothing has run yet."),
+    Step("8,4", stack(("globals", G), ("stress", {"F": 12000, "b": 20, "h": 10})),
+         "A call creates a **new frame**: fresh boxes for the parameters, filled with the arguments."),
+    Step("5,1", stack(("globals", G), ("stress", {"F": 12000, "b": 20, "h": 10}),
+                      ("area", {"b": 20, "h": 10})),
+         "`stress` calls `area`, so another frame is **pushed**. There are now *two* boxes named `b`, one per frame."),
+    Step("2", stack(("globals", G), ("stress", {"F": 12000, "b": 20, "h": 10}),
+                    ("area", {"b": 20, "h": 10, "return": 200}), hl={"area.return"}),
+         "`return` hands back one value…"),
+    Step("5", stack(("globals", G), ("stress", {"F": 12000, "b": 20, "h": 10, "A": 200}),
+                    hl={"stress.A"}),
+         "…and the frame is **destroyed** (popped). Only the returned value survives."),
+    Step("6", stack(("globals", G), ("stress", {"F": 12000, "b": 20, "h": 10, "A": 200,
+                                                 "return": 60.0}), hl={"stress.return"}), ""),
+    Step("8-9", stack(("globals", {**G, "s": 60.0}), hl={"globals.s"}),
+         "Back at the top level. Prints `60.0`."),
+]))
+```
+
+## Why a stack?
+
+- Each call **pushes** a frame, and each return **pops** it. The last one in is the first one out, like a stack of plates.
+- The active frame is always the **newest** one.
+- When a program crashes, the error message prints this stack as a **traceback**, listing each frame from the outermost to the one that failed (module 11).
+
+```text
+Traceback (most recent call last):
+  File "beam.py", line 8, in <module>
+    s = stress(12_000, 20, 0)
+  File "beam.py", line 6, in stress
+    return F / A
+           ~~^~~
+ZeroDivisionError: division by zero
+```
+
+## Scope: every frame has its own names
+
+::: {.predict}
+What does the last line print?
 :::
+
+```python
+x = 10
+def f():
+    x = 99
+    return x
+y = f()
+print(x, y)
+```
+
+```{python}
+#| output: asis
+CODE = """
+x = 10
+def f():
+    x = 99
+    return x
+y = f()
+print(x, y)
+"""
+print(slides("Scope", CODE, "python", [
+    Step("1-2", stack(("globals", {"x": 10, "f": F})), ""),
+    Step("6,3", stack(("globals", {"x": 10, "f": F}), ("f", {"x": 99}), hl={"f.x"}),
+         "Assigning inside a function creates a **new local** `x` in f's frame. The global `x` is untouched."),
+    Step("7", stack(("globals", {"x": 10, "f": F, "y": 99}), hl={"globals.y"}),
+         "Prints `10 99`. The local `x` disappeared with its frame."),
+]))
+```
+
+## A function can't see its caller's variables
+
+```python
+def helper():
+    return F * 2          # which F?
+
+def stress(F):
+    return helper()
+
+stress(100)               # NameError: name 'F' is not defined
+```
+
+- `helper` sees only **its own frame** and the **globals**. `F` lives in *stress's* frame.
+- The fix is always the same: **pass what you need as parameters.**
+
+```python
+def helper(F):
+    return F * 2
+```
+
+::: {.analogy}
+A function that quietly reads a global is like a feature driven by a hidden global variable: it works until someone changes it. Make inputs explicit.
+:::
+
+## Arguments: positional, keyword, default
+
+```python
+def tip_deflection(F, L, b, h, E=200_000):     # E defaults to steel (MPa)
+    I = b * h**3 / 12
+    return F * L**3 / (3 * E * I)
+
+tip_deflection(500, 300, 20, 10)                       # positional, steel
+tip_deflection(500, 300, 20, 10, E=69_000)             # aluminium
+tip_deflection(F=500, L=300, h=10, b=20)               # by name, any order
+```
+
+- **Keyword arguments** make calls self-documenting. Prefer them when there are more than about 3 inputs.
+- **Defaults** are for the common case. Parameters with defaults go last.
+- To return several results, return them together and unpack: `sigma, delta = beam(…)`.
+
+## return vs print {.smaller}
+
+::: {.predict}
+What happens on the last line?
+:::
+
+```python
+def area(b, h):
+    print(b * h)
+
+A = area(20, 10)
+A + 1
+```
+
+. . .
+
+It prints `200`, then crashes with `TypeError: unsupported operand type(s) for +: 'NoneType' and 'int'`.
+
+- `print` **shows** a value to a human. `return` **hands it back** to the code.
+- A function with no `return` returns `None`, which means "nothing".
+- A **pure function** only computes from its inputs and returns a result. No printing, no file writes, no changing things outside. Pure functions are the easiest to test and reuse. Module 07 shows what happens when a function *changes* a list you passed in.
+
+## Investigate & modify (live) {.smaller}
+
+```{pyodide}
+def second_moment(b, h):
+    return b * h**3 / 12
+
+def tip_deflection(F, L, b, h, E=200_000):
+    return F * L**3 / (3 * E * second_moment(b, h))
+
+print(tip_deflection(500, 300, 20, 10))
+print(tip_deflection(500, 300, 20, 10, E=69_000))
+
+# Modify 1: add bending_stress(F, L, b, h) = 6·F·L / (b·h²) for the cantilever root.
+# Modify 2: write beam(F, L, b, h, E=200_000) that returns BOTH stress and deflection,
+#           then unpack them:  sigma, delta = beam(500, 300, 20, 10)
+```
+
+## Make
+
+Write `beam_report(F, L, b, h, E=200_000, sigma_allow=250, delta_max=5)` that returns a **dict** with `stress_MPa`, `deflection_mm` and `ok` (True only if both limits are met). Reuse your functions instead of copying formulas.
+
+```python
+beam_report(500, 300, 20, 10)
+# {'stress_MPa': 450.0, 'deflection_mm': 13.5, 'ok': False}
+```
+
+## Takeaways
+
+- Each call gets a fresh **frame** on the **call stack**, which is pushed on call and popped on return.
+- Parameters and locals live in that frame. They're **private** to it and **disappear** on return.
+- Only the **returned** value survives. `print` is not `return`.
+- Pass inputs explicitly, and use keyword arguments and defaults for clarity.
