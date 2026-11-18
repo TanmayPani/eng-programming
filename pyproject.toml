@@ -9,10 +9,6 @@ dependencies = [
     "numpy>=2.0",
 ]
 
-[project.optional-dependencies]
-# Hero animations only. Needs system cairo/pango (dnf install cairo-devel pango-devel).
-anim = ["manim>=0.18"]
-
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"

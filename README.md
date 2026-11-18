@@ -22,7 +22,6 @@ Always run Quarto through `uv run` so it picks up the project venv (and `memviz`
 | `modules/_metadata.yml` | shared deck settings (`live-revealjs` format, theme, size) |
 | `theme.scss` | deck theme + `.analogy` / `.predict` callouts |
 | `src/memviz/` | memory-diagram generator for auto-animate step-throughs |
-| `assets/manim/` | Manim hero animations (optional) |
 | `_extensions/r-wasm/live` | quarto-live: in-browser Python via ```` ```{pyodide} ```` cells |
 
 ## Writing a step-through (memviz)
@@ -60,16 +59,9 @@ Don't put a `##` heading directly before a `slides(...)` cell: it makes an empty
 
 ## Manim (optional)
 
-Prefer native in-slide animation (memviz / `CallTree`) over video; Manim is kept only for cases
-that can't be done natively. No deck currently embeds a video.
+Prefer native in-slide animation (
 
-Needs the Pango/Cairo dev headers (already present on this machine), and Python pinned to
-**3.12.12**. uv's old 3.12.0 build has clang-only CFLAGS baked in, which makes gcc fail to compile
-`manimpango` (`unrecognized command-line option '-fdebug-default-version=4'`).
+## Animation policy
 
-```bash
-uv sync --extra anim
-uv run python assets/manim/render.py --quality high      # writes assets/video/*.mp4
-```
-
-Embed with `![](../../assets/video/RecursionTree.mp4)` or `{background-video=...}` on a slide.
+All animation is native to the slides: memviz step-throughs (auto-animate), `CallTree`
+(auto-play / fragments), and CSS. No embedded video files.

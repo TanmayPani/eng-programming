@@ -3,7 +3,6 @@
 /_freeze/
 .venv/
 __pycache__/
-assets/manim/media/
 *_files/
 
 **/*.quarto_ipynb
