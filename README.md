@@ -57,10 +57,6 @@ print(slides("Aliasing", "a = [0, 1]\nb = a\nb.append(2)", "python", [
 
 Don't put a `##` heading directly before a `slides(...)` cell: it makes an empty slide. Step slides fit about 36 characters of code per line at the default 45% code column.
 
-## Manim (optional)
-
-Prefer native in-slide animation (
-
 ## Animation policy
 
 All animation is native to the slides: memviz step-throughs (auto-animate), `CallTree`
