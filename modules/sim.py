@@ -27,7 +27,7 @@ except ImportError:  # in the browser: shipped as a plain file next to this pack
     sys.path.insert(0, "src/memviz")
     from scene import Scene
 
-__all__ = ["Canvas", "Robot", "backward", "forward", "left", "pen_down", "pen_up",
+__all__ = ["Canvas", "Robot", "thermostat", "backward", "forward", "left", "pen_down", "pen_up",
            "right", "show", "start"]
 
 BLUE, INK, GREY = "#2f6fde", "#1f2933", "#cbd2d9"
@@ -154,8 +154,9 @@ class Canvas:
                         stroke=color, stroke_width=width, smooth=False)
         return self
 
-    def text(self, x, y, txt, *, name="text", size=18, color=INK):
-        self.scene.label(name, x, y, txt, size=size, fill=color)
+    def text(self, x, y, txt, *, name="text", size=18, color=INK, anchor="start"):
+        """anchor: "start" (x is the left edge), "middle" or "end" (x is the right edge)."""
+        self.scene.label(name, x, y, txt, size=size, fill=color, anchor=anchor)
         return self
 
     def frame(self, times=1):
@@ -238,3 +239,43 @@ def trace(code: str, **robot_kw):
                           heading=round(robot.heading) % 360, pen="down" if robot.pen else "up",
                           vars=user))
     return robot, steps
+
+
+# --- module 03: run a thermostat decision once per simulated minute -----------
+def thermostat(decide, minutes=240, start=16.0, outside=5.0, display_width=420):
+    """Simulate a room heated by `decide(temp, on)` -> True/False (heater on?).
+    If decide takes a third parameter it also gets the minute (0, 1, 2, ...).
+    Returns a Canvas showing the temperature over time; red = heater on."""
+    W, H, x0, x1, y0, y1 = 480, 300, 46, 466, 250, 40
+    lo, hi = 10.0, 26.0
+
+    def py(t):
+        return y0 - (min(max(t, lo), hi) - lo) / (hi - lo) * (y0 - y1)
+
+    c = Canvas(W, H, fps=40, display_width=display_width)
+    for t in (10, 15, 20, 25):
+        c.line(x0, py(t), x1, py(t), color="#e4e7eb", width=1)
+        c.text(x0 - 8, py(t), f"{t}°", name=f"ax{t}", size=14, color="#7b8794", anchor="end")
+    c.line(x0, y0, x1, y0, color="#cbd2d9", width=2)
+    c.text(x1, y0 + 22, "time →", name="axt", size=14, color="#7b8794", anchor="end")
+    takes_minute = decide.__code__.co_argcount >= 3
+    temp, on, switches = start, False, 0
+    for m in range(minutes):
+        was = on
+        on = bool(decide(temp, on, m) if takes_minute else decide(temp, on))
+        switches += on != was
+        new = temp + (0.4 if on else 0.0) - 0.02 * (temp - outside)
+        xa = x0 + m / minutes * (x1 - x0)
+        xb = x0 + (m + 1) / minutes * (x1 - x0)
+        c.scene.line(f"tr{m}", xa, py(temp), xb, py(new), smooth=False,
+                     stroke="#d64545" if on else "#2f6fde", stroke_width=3, stroke_linecap="round")
+        c.scene.rect("heater", 330, 6, 136, 26, rx=5, smooth=False,
+                     fill="#d64545" if on else "#cbd2d9")
+        c.text(398, 19, "heater ON" if on else "heater off", name="hl", size=15,
+               color="white" if on else "#52606d", anchor="middle")
+        if m % 5 == 0 or m == minutes - 1:
+            c.text(x0, 19, f"{new:4.1f} °C   switched {switches}×", name="tl", size=16)
+        temp = new
+        c.frame()
+    c.frame(40)
+    return c

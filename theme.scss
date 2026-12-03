@@ -30,7 +30,7 @@ $presentation-h2-font-size: 1.45em;
 
 /* Live (Pyodide) cells: code on the left, its output on the right, never below.
    quarto-live marks every slide with a live cell as scrollable; a slideshow never scrolls. */
-.reveal .slides section.slide.scrollable { overflow-y: hidden !important; }
+.reveal .slides section.slide.scrollable { overflow: hidden !important; }
 .reveal .exercise-cell {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 420px;
@@ -41,6 +41,6 @@ $presentation-h2-font-size: 1.45em;
 .reveal .exercise-cell > :has(.cell-output-container) { grid-column: 2; }
 .reveal .exercise-cell .exercise-editor { margin-top: 0 !important; margin-bottom: 0 !important; }
 .reveal .exercise-cell .cell-output-container { margin: 0; }
-.reveal .exercise-cell .cell-output-container .mv-scene { margin: 0; }
+.reveal .exercise-cell .cell-output-container .mv-scene { margin: 0; max-width: 100%; }
 .reveal .exercise-cell .cell-output-container svg { max-width: 100%; height: auto; }
 .reveal .exercise-cell .cell-output-container pre { white-space: pre-wrap; }

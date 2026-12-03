@@ -74,6 +74,6 @@ table.mv-trace tr.hl td { background: var(--mv-hl); }
 /* Scenes (memviz.scene): an SVG whose shapes animate via generated @keyframes. */
 .memviz.mv-scene { margin: 0 auto; }
 .mv-group .memviz.mv-scene { margin: 0; }
-.memviz.mv-scene svg { overflow: hidden; }
+.memviz.mv-scene svg { overflow: hidden; box-sizing: border-box; }
 .memviz.mv-scene > div.mv-scap { position: static; font: 400 18px/1.3 "Source Sans Pro", Helvetica, Arial, sans-serif; color: var(--mv-muted); text-align: center; margin-top: 4px; }
 .mv-group.mv-row { flex-direction: row; align-items: flex-start; gap: 24px; }

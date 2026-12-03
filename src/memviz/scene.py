@@ -179,7 +179,7 @@ class Scene:
                 f'style="width:{self.width}px">'
                 + (f"<style>{extra_css}</style>" if extra_css else "")
                 + f'<svg width="{self.width}" height="{H:.0f}" viewBox="0 0 {self.w} {self.h}" '
-                f'style="background:{self.bg};{border}display:block">' + body + "</svg>" + cap
+                f'style="background:{self.bg};{border}display:block;box-sizing:border-box">' + body + "</svg>" + cap
                 + "</div>")
 
     def at(self, i: int) -> "_Snapshot":

@@ -1,93 +1,161 @@
 ---
 title: "03 · Conditionals & Boolean Logic"
-subtitle: "Part A — Foundations"
+subtitle: "Project: a thermostat"
+pyodide:
+  packages: []
+  resources:
+    - ../sim.py
+    - ../../src/memviz/scene.py
 ---
 
 ```{python}
 #| include: false
-from memviz import Step, flat, slides
+import sys
+sys.dont_write_bytecode = True   # keep __pycache__ out of the files shipped to live cells
+sys.path.insert(0, "..")
+from sim import thermostat
+from memviz import Row, Scene, Step, flat, slides
+
+RED, BLUE, GREY = "#d64545", "#2f6fde", "#cbd2d9"
 
 def mem(**vals):
     hl = vals.pop("_hl", ())
-    return flat(vals, hl)
+    return flat(vals, hl, width=380)
+
+def thermo(temp, on):
+    """A thermometer with the 19.5–20.5 band, and the heater lamp."""
+    s = Scene(170, 300, width=170)
+    lo, hi, y0, y1 = 15.0, 25.0, 270, 30
+    def py(t):
+        return y0 - (t - lo) / (hi - lo) * (y0 - y1)
+    s.rect("band", 30, py(20.5), 50, py(19.5) - py(20.5), fill="#e6f4ea")
+    s.rect("tube", 45, y1, 20, y0 - y1, rx=10, fill="none", stroke=GREY, stroke_width=2)
+    s.rect("level", 49, py(temp), 12, y0 - py(temp), rx=6, fill=RED if temp < 19.5 else BLUE)
+    for t in (15, 19.5, 20.5, 25):
+        s.text(f"t{t}", 88, py(t), f"{t:g}°", size=14, fill="#52606d")
+    s.circle("lamp", 140, 60, 16, fill=RED if on else GREY)
+    s.text("lampl", 140, 92, "ON" if on else "off", size=14, anchor="middle")
+    s.snap()
+    return s.at(0)
 ```
 
-## A program that makes a decision
+## A thermostat {.smaller}
 
-So far every line ran, in order. An **if** statement lets a condition decide which lines run.
+```{python}
+#| output: asis
+DEMO = """
+def heater(temp, on):
+    if temp < 19.5:
+        return True    # too cold
+    elif temp > 20.5:
+        return False   # too warm
+    else:
+        return on      # leave it
 
-```python
-if config == "lightweight":
-    rib_suppressed = True
-else:
-    rib_suppressed = False
+thermostat(heater)
+"""
+ns = {"thermostat": thermostat}
+exec(DEMO.replace("thermostat(heater)", "c = thermostat(heater, display_width=560)"), ns)
+print(":::: {.columns}\n::: {.column width=\"40%\"}\n```python\n" + DEMO.strip() + "\n```\n:::\n"
+      "::: {.column width=\"60%\"}\n```{=html}\n" + ns["c"].html() + "\n```\n:::\n::::")
 ```
 
-- The condition is an expression that evaluates to a `bool`.
-- **Indentation** marks which lines belong to each branch. In Python it's required syntax, not style.
-
-## if / elif / else
-
-```{mermaid}
-%%| fig-width: 10
-%%{init: {"themeVariables": {"fontSize": "24px"}}}%%
-flowchart LR
-  S["sf = yield / stress"] --> C1{"sf ≥ 2.0?"}
-  C1 -- yes --> OK["'OK'"]
-  C1 -- no --> C2{"sf ≥ 1.5?"}
-  C2 -- yes --> M["'MARGINAL'"]
-  C2 -- no --> F["'FAIL'"]
-```
-
-Conditions are tested **top to bottom**. The **first** one that is true runs its branch, and the rest are skipped.
+Every minute the controller asks one question: *should the heater be on?* The answer depends on a **condition**. `thermostat(...)` repeats the question every minute (repeating is module 04); today is about the decision itself.
 
 ```{python}
 #| output: asis
 CODE = """
-def check(stress, yield_strength):
-    sf = yield_strength / stress
-    if sf >= 2.0:
-        return "OK"
-    elif sf >= 1.5:
-        return "MARGINAL"
+def heater(temp, on):
+    if temp < 19.5:
+        return True
+    elif temp > 20.5:
+        return False
     else:
-        return "FAIL"
+        return on
 
-result = check(200, 250)
+a = heater(18.7, False)
+b = heater(20.1, True)
 """
 print(slides("Tracing a decision", CODE, "python", [
-    Step("10,1", mem(stress=200, yield_strength=250, _hl={"stress", "yield_strength"}),
-         "Call `check` with stress 200 MPa and yield 250 MPa."),
-    Step("2", mem(stress=200, yield_strength=250, sf=1.25, _hl={"sf"}), ""),
-    Step("3", mem(stress=200, yield_strength=250, sf=1.25),
-         "`1.25 >= 2.0` gives `False`, so the CPU **skips** line 4."),
-    Step("5", mem(stress=200, yield_strength=250, sf=1.25),
-         "`1.25 >= 1.5` gives `False`, so it skips line 6."),
-    Step("7-8", mem(stress=200, yield_strength=250, sf=1.25, result="'FAIL'", _hl={"result"}),
-         "No condition was true, so the `else` branch runs."),
-]))
+    Step("9,1", Row(thermo(18.7, False), mem(temp=18.7, on=False, _hl={"temp", "on"})),
+         "Call `heater` with a cold room and the heater off."),
+    Step("2-3", Row(thermo(18.7, True), mem(temp=18.7, on=False, a=True, _hl={"a"})),
+         "`18.7 < 19.5` is `True`, so line 3 runs and **returns**. Lines 4–7 are never even looked at."),
+    Step("10,1", Row(thermo(20.1, True), mem(temp=20.1, on=True, a=True, _hl={"temp", "on"})),
+         "Later the room is at 20.1 °C, heater on."),
+    Step("2,4", Row(thermo(20.1, True), mem(temp=20.1, on=True, a=True)),
+         "`20.1 < 19.5`? `False`, skip. `20.1 > 20.5`? `False`, skip."),
+    Step("6-7", Row(thermo(20.1, True), mem(temp=20.1, on=True, a=True, b=True, _hl={"b"})),
+         "No condition was true, so the `else` branch runs: **keep doing what you were doing**. The heater stays on."),
+], code_width=42))
+```
+
+## if / elif / else
+
+```{mermaid}
+%%| fig-width: 9
+%%{init: {"themeVariables": {"fontSize": "24px"}}}%%
+flowchart LR
+  S["temp, on"] --> C1{"temp < 19.5?"}
+  C1 -- yes --> T["True (on)"]
+  C1 -- no --> C2{"temp > 20.5?"}
+  C2 -- yes --> F["False (off)"]
+  C2 -- no --> K["on (no change)"]
+```
+
+- A condition evaluates to a `bool`: `True` or `False`. Conditions are tested **top to bottom**. The **first** true one runs its branch, and the rest are skipped.
+- **Indentation** marks which lines belong to each branch. In Python it's required syntax, not style.
+
+## Why the `else` matters
+
+::: {.predict}
+Drop the band: switch on below 19.5, otherwise off. What happens to the heater?
+:::
+
+```{python}
+#| output: asis
+CODE = """
+def heater(temp, on):
+    if temp < 19.5:
+        return True
+    else:
+        return False
+
+thermostat(heater)
+"""
+def chatter(temp, on):
+    if temp < 19.5:
+        return True
+    else:
+        return False
+c = thermostat(chatter, display_width=470)
+print(":::: {.columns}\n::: {.column width=\"40%\"}\n```python\n" + CODE.strip() + "\n```\n:::\n"
+      "::: {.column width=\"60%\"}\n. . .\n\n```{=html}\n" + c.html() + "\n```\n\n"
+      "It **chatters**: on, off, on, off, every minute, around 19.5 °C. The `else: return on` branch in the "
+      "real version is what lets the heater run for a while, then rest. Engineers call that band *hysteresis*.\n:::\n::::")
 ```
 
 ## Order matters
 
 ::: {.predict}
-What does `check(100, 300)` return? The safety factor is 3.0.
+We add an over-temperature alarm. What does `heater(31, True)` return?
 :::
 
 ```python
-def check(stress, yield_strength):
-    sf = yield_strength / stress
-    if sf >= 1.5:
-        return "MARGINAL"
-    elif sf >= 2.0:
-        return "OK"
+def heater(temp, on):
+    if temp > 20.5:
+        return False
+    elif temp > 30:
+        return "ALARM"
+    elif temp < 19.5:
+        return True
     else:
-        return "FAIL"
+        return on
 ```
 
 . . .
 
-`"MARGINAL"`. `3.0 >= 1.5` is true, so the first branch wins and the `OK` branch can **never** run. With overlapping ranges, test the strictest condition first.
+`False`. `31 > 20.5` is true, so the first branch wins, and the alarm branch can **never** run: everything above 30 is also above 20.5. When ranges overlap, test the **strictest** condition first.
 
 ## Comparisons and boolean operators
 
@@ -95,11 +163,12 @@ def check(stress, yield_strength):
 |---|---|---|---|---|
 | `==` `!=` | equal, not equal | | `and` | both are true |
 | `<` `<=` `>` `>=` | ordering | | `or` | at least one is true |
-| `0 < x <= 10` | a range check (chained) | | `not` | flips it |
+| `19.5 <= t <= 20.5` | a range check (chained) | | `not` | flips it |
 
 ```python
-fits = (od_mm <= bore_mm) and (length_mm <= 120)
-needs_review = (sf < 2.0) or (material == "unknown")
+if window_open or temp > 20.5:
+    return False                       # never heat with the window open
+in_band = 19.5 <= temp <= 20.5
 ```
 
 ::: {.small}
@@ -113,51 +182,67 @@ Which branch runs?
 :::
 
 ```python
-gap = 0.1 + 0.2
-if gap == 0.3:
-    print("on nominal")
+temp = 0.1 + 0.2
+if temp == 0.3:
+    print("exactly 0.3")
 else:
-    print("off nominal")
+    print("not 0.3")
 ```
 
 . . .
 
-`off nominal`, for the reason from module 02. In conditions, compare floats with a tolerance:
+`not 0.3`, for the reason from module 02. Never use `==` on a measured or computed float. Use `<` / `>` with a margin, or a tolerance:
 
 ```python
-if math.isclose(gap, 0.3, abs_tol=1e-9):
-    print("on nominal")
+if math.isclose(temp, 0.3, abs_tol=1e-9):
+    print("close enough")
 ```
 
-## Investigate & modify (live) {.smaller}
+## Your turn: tune the thermostat (live) {.smaller}
+
+**Modify:** (1) aim for 22 °C instead of 20 °C; (2) make the band narrower (±0.2 °C). What happens to the number of switches? (3) Swap the `if` and `elif` blocks. Does the order matter *here*? Why?
 
 ```{pyodide}
-def select_bolt(load_kN):
-    if load_kN <= 5:
-        return "M6"
-    elif load_kN <= 10:
-        return "M8"
+from sim import thermostat
+
+def heater(temp, on):
+    if temp < 19.5:
+        return True
+    elif temp > 20.5:
+        return False
     else:
-        return "M10"
+        return on
 
-for load in [3, 5, 7.5, 10, 12]:
-    print(load, select_bolt(load))
-
-# Modify 1: loads above 20 kN should return "SPECIAL" (review needed).
-# Modify 2: negative loads are invalid. Return "ERROR" for them. Where does that check go?
+thermostat(heater)
 ```
 
-## Make
+::: {.notes}
+(2) Narrower band, more switches: wear on the relay. That trade-off is why real thermostats have a band at all. (3) Order doesn't matter here because the two ranges can't both be true: no temperature is both below 19.5 and above 20.5.
+:::
 
-Write `fits(shaft_d, hole_d, min_clearance, max_clearance)` that returns `"interference"`, `"too tight"`, `"OK"` or `"too loose"` for a shaft in a hole, based on the clearance `hole_d - shaft_d`.
+## Make: night setback (live) {.smaller}
+
+Save energy at night: during minutes **80 to 160** aim for **16 °C**, otherwise **20 °C**. If `heater` takes a third parameter, `thermostat` passes the current minute.
+
+```{pyodide}
+from sim import thermostat
+
+def heater(temp, on, minute):
+    night = ...      # True between minute 80 and 160
+    # pick the target, then the same band logic as before
+    return on
+
+thermostat(heater)
+```
 
 ::: {.notes}
-Watch for: the order of branches (interference, meaning negative clearance, first), and boundary cases. Should exactly `min_clearance` count as OK? That's a spec decision, and the code has to make it explicit.
+Answer: night = 80 <= minute < 160; target = 16 if night else 20; then if temp < target - 0.5: return True / elif temp > target + 0.5: return False / else: return on. Extension: an `and`-combined condition for "weekday mornings".
 :::
 
 ## Takeaways
 
-- An `if` picks which lines run, based on a condition.
-- `elif` chains are tested **top to bottom**, and the first true condition wins, so order matters.
-- Use `and`, `or` and `not` to combine conditions. They short-circuit.
-- In conditions, compare floats with a **tolerance**.
+- An `if` picks which lines run, based on a condition that is `True` or `False`.
+- `elif` chains are tested **top to bottom**, and the first true condition wins, so order matters: strictest first.
+- `else` catches everything left over. In a controller it can mean "keep doing what you're doing".
+- Combine conditions with `and`, `or`, `not`. They short-circuit.
+- Never `==` a float; compare with a margin or a tolerance.
