@@ -12,11 +12,9 @@ def mem(**vals):
     return flat(vals, hl)
 ```
 
-## Configurations are conditionals
+## A program that makes a decision
 
-::: {.analogy}
-"In the *Lightweight* configuration, suppress the rib." A configuration-specific suppression is an **if** statement: a condition decides which features take part in the rebuild.
-:::
+So far every line ran, in order. An **if** statement lets a condition decide which lines run.
 
 ```python
 if config == "lightweight":
@@ -159,7 +157,7 @@ Watch for: the order of branches (interference, meaning negative clearance, firs
 
 ## Takeaways
 
-- An `if` picks which lines run, the way a configuration picks which features rebuild.
+- An `if` picks which lines run, based on a condition.
 - `elif` chains are tested **top to bottom**, and the first true condition wins, so order matters.
 - Use `and`, `or` and `not` to combine conditions. They short-circuit.
 - In conditions, compare floats with a **tolerance**.

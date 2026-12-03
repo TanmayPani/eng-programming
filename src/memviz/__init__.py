@@ -30,8 +30,10 @@ from pathlib import Path
 
 _MARKER_IDS = itertools.count()
 
-__all__ = ["CallTree", "Diagram", "Frame", "Group", "Ref", "Step", "TraceTable", "flat", "slides", "stack_view"]
+__all__ = ["CallTree", "Diagram", "Frame", "Group", "Ref", "Row", "Scene", "Step", "TraceTable", "flat",
+           "slides", "stack_view"]
 
+from .scene import Scene  # noqa: E402
 from .tree import CallTree  # noqa: E402
 
 # Layout constants (px, in reveal.js slide coordinates)
@@ -324,6 +326,13 @@ class Group:
         return '<div class="mv-group">' + "".join(i.html() for i in self.items) + "</div>"
 
 
+class Row(Group):
+    """Place several renderables side by side (e.g. a scene next to memory)."""
+
+    def html(self) -> str:
+        return '<div class="mv-group mv-row">' + "".join(i.html() for i in self.items) + "</div>"
+
+
 @dataclass
 class Step:
     """One slide in a step-through: highlighted code lines, memory, caption."""
@@ -364,15 +373,33 @@ def _demo() -> Diagram:
     return d
 
 
+def _demo_scene():
+    s = Scene(400, 260, width=520, fps=30)
+    s.rect("floor", 0, 250, 400, 10, fill="#cbd2d9")
+    x, y, vx, vy = 30.0, 30.0, 2.0, 0.0
+    for _ in range(150):
+        s.circle("ball", x, y, 12, fill="#2f6fde")
+        s.snap()
+        vy += 0.5
+        x, y = x + vx, y + vy
+        if y > 238:
+            y, vy = 238, -vy * 0.8
+    return s
+
+
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Preview a memviz demo diagram as HTML.")
+    ap = argparse.ArgumentParser(description="Preview a memviz demo as HTML.")
+    ap.add_argument("--demo", choices=["memory", "scene"], default="memory",
+                    help="memory: a stack/heap diagram; scene: an auto-playing Scene")
     ap.add_argument("--out", type=Path, default=Path("memviz-demo.html"))
     ap.add_argument("--css", type=Path, default=Path(__file__).with_name("memviz.css"))
     a = ap.parse_args(argv)
+    body = _demo().html() if a.demo == "memory" else _demo_scene().html("auto")
+    # outside reveal.js there is no "section.present": wrap it so the scene plays
     a.out.write_text(f"<!doctype html><meta charset=utf-8><style>{a.css.read_text()}"
-                     f"</style><body style='padding:40px'>{_demo().html()}</body>")
+                     f"</style><body style='padding:40px'><div class='reveal'><section "
+                     f"class='present'>{body}</section></div></body>")
     print(f"wrote {a.out}")
-
 
 if __name__ == "__main__":
     main()

@@ -19,11 +19,9 @@ def raw(d):
     return "```{=html}\n" + d.html() + "\n```"
 ```
 
-## A design table is a collection
+## Many values, one name
 
-::: {.analogy}
-A **design table** holds many values under one name: rows are configurations and columns are parameters. Code has the same thing: **arrays** (Python calls them *lists*) for ordered values, and **dictionaries** for values looked up by name.
-:::
+Real data comes in bulk: a hundred measurements, a table of test results. Code keeps them under one name: **arrays** (Python calls them *lists*) for ordered values, and **dictionaries** for values looked up by name.
 
 ```python
 thickness_mm = [3.0, 5.0, 8.0, 10.0, 12.0]       # list: ordered, by position
@@ -129,7 +127,7 @@ def t2d(hl_row=None, hl_flat=None):
     return heap_only(*objs, width=600, cell_w=64)
 
 print(slides("A table is rows of rows", CODE, "python", [
-    Step("3-7", t2d(), "A list of lists: each row is one configuration."),
+    Step("3-7", t2d(), "A list of lists: each row is one record."),
     Step("8", t2d(hl_row=2), "`table[2]` picks the row, then `[1]` picks the column: **50**."),
     Step("8", t2d(hl_row=2, hl_flat=7),
          "Stored **row-major**: element `[r][c]` sits at flat position `r × ncols + c` = 2 × 3 + 1 = **7**."),
@@ -137,7 +135,7 @@ print(slides("A table is rows of rows", CODE, "python", [
 ```
 
 ::: {.notes}
-Honest caveat for sharp students: a Python list of lists is really a list of *arrows* to separate row lists (module 07). NumPy arrays (module 13) are stored truly flat like the bottom row, which is why they're fast.
+Honest caveat for sharp students: a Python list of lists is really a list of *arrows* to separate row lists (module 07). NumPy arrays are stored truly flat like the bottom row, which is why they're fast.
 :::
 
 ## Dictionaries: look up by name {.smaller}
@@ -161,7 +159,7 @@ print(raw(heap_only(("p", ["'name': 'bracket'", "'material': '6061-T6'", "'mass_
                      dict(label="dict: key → value", highlight={2})), width=1100)))
 ```
 
-Use a list when **position** matters, and a dict when **names** matter. A dict is like a custom-property table.
+Use a list when **position** matters, and a dict when **names** matter.
 
 ## A BOM is a list of dicts
 
@@ -176,8 +174,8 @@ for item in bom:
     print(item["name"], item["mass_kg"] * item["qty"])
 ```
 
-::: {.analogy}
-Every row of a BOM or a design table has the same keys. Later, `pandas` (module 13) turns exactly this shape into a spreadsheet-like table.
+::: {.keyidea}
+Every row has the same keys. A list of dicts is a table, the shape almost every data file turns into.
 :::
 
 ## Investigate & modify (live) {.smaller}
@@ -200,7 +198,7 @@ print("assembly mass:", round(total, 3), "kg")
 
 ## Make
 
-Given a design table as a list of lists `[length, width, thickness]` in mm, write `volumes(table)` that returns a **list** of plate volumes, one per configuration.
+Given a table as a list of lists `[length, width, thickness]` in mm, write `volumes(table)` that returns a **list** of plate volumes, one per row.
 
 ```python
 volumes([[100, 40, 3], [120, 40, 3], [120, 50, 4]])
@@ -216,4 +214,4 @@ Two solutions are worth showing: an accumulator loop with append, and a list com
 - A **list/array** stores values in order. Indices start at **0**, and slices exclude the stop.
 - Arrays are contiguous, so item `i` is found **instantly** by arithmetic.
 - 2D tables are rows of rows, stored **row-major**.
-- A **dict** looks values up by name. A list of dicts is a table: a BOM, a design table.
+- A **dict** looks values up by name. A list of dicts is a table.

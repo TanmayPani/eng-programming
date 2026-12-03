@@ -2,97 +2,56 @@
  {
   "slug": "01-notional-machine",
   "title": "The Notional Machine & First Functions",
-  "part": "A",
-  "analogy": "The feature tree rebuilds top to bottom; equations re-evaluate. A program runs top to bottom; functions re-evaluate when called."
+  "project": "A pen robot that draws by following instructions one at a time"
  },
  {
   "slug": "02-values-types",
   "title": "Values, Types & Variables",
-  "part": "A",
-  "analogy": "Driving dimensions and global variables: named numbers with units."
+  "project": "The clock that drifted: why adding 0.1 ten times isn't 1.0"
  },
  {
   "slug": "03-conditionals",
   "title": "Conditionals & Boolean Logic",
-  "part": "A",
-  "analogy": "Suppressing a feature based on the active configuration."
+  "project": "A thermostat that switches a heater on and off"
  },
  {
   "slug": "04-loops",
   "title": "Loops",
-  "part": "A",
-  "analogy": "Linear and circular patterns: repeat a feature N times with an increment."
+  "project": "A bouncing ball, one loop pass per animation frame"
  },
  {
   "slug": "05-collections",
   "title": "Arrays & Collections",
-  "part": "A",
-  "analogy": "Design tables: rows of configurations, columns of parameters."
+  "project": "Pixel art: an image is a 2D array you can flip and recolour"
  },
  {
   "slug": "06-functions",
   "title": "How a Function Call Works",
-  "part": "A",
-  "analogy": "Opening up the library feature: what happens inside when it rebuilds."
+  "project": "Drawing a house from nested functions, watching the call stack"
  },
  {
   "slug": "07-memory-model",
   "title": "The Memory Model: Values, References & Pointers",
-  "part": "A",
-  "analogy": "Derived/linked part vs \u201cSave As copy\u201d."
+  "project": "The particle bug: ten dots that move as one (Python + C++)"
  },
  {
   "slug": "08-recursion",
   "title": "Recursion",
-  "part": "A",
-  "analogy": "Sub-assemblies inside sub-assemblies: the assembly tree is recursive."
+  "project": "A maze solver that backtracks"
  },
  {
   "slug": "09-algorithms-cost",
   "title": "Algorithmic Thinking & Cost",
-  "part": "A",
-  "analogy": "Rebuild time: why some features make the model crawl."
+  "project": "A sorting race: why some code is 1000× slower"
  },
  {
   "slug": "10-objects-oop",
   "title": "Composite Data, Objects & OOP",
-  "part": "A",
-  "analogy": "Part families & configurations: the class is the template, instances are configurations."
+  "project": "A small world of bouncing balls, each one an object"
  },
  {
   "slug": "11-debugging-testing",
   "title": "Errors, Debugging & Testing",
-  "part": "A",
-  "analogy": "Rebuild errors and the \u201cWhat's wrong?\u201d dialog."
- },
- {
-  "slug": "12-python-tooling",
-  "title": "Python Tooling",
-  "part": "B",
-  "analogy": "Your SolidWorks install, add-ins and PDM \u2014 for code."
- },
- {
-  "slug": "13-numpy-pandas",
-  "title": "NumPy & pandas",
-  "part": "B",
-  "analogy": "Pattern features vs drawing each hole by hand."
- },
- {
-  "slug": "14-code-cad",
-  "title": "Code-Driven Geometry",
-  "part": "B",
-  "analogy": "Design tables on steroids: geometry as a function of parameters."
- },
- {
-  "slug": "15-ml-as-a-loop",
-  "title": "Machine Learning as a Loop",
-  "part": "B",
-  "analogy": "Iterating a design by hand until it meets spec \u2014 automated."
- },
- {
-  "slug": "16-deep-learning",
-  "title": "Deep Learning Basics",
-  "part": "B",
-  "analogy": "Simulation-driven design, with a learned shortcut."
+  "project": "A buggy simulation: find the bug, then test so it stays fixed"
  }
 ]

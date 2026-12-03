@@ -8,7 +8,7 @@ subtitle: "Values, references & pointers — Part A"
 from memviz import Diagram, Ref, Step, slides
 
 def cstack(frames, hl=()):
-    """C: stack only. frames = [(name, {var: (value, addr)}), ...]; last is active."""
+    """C++: stack only. frames = [(name, {var: (value, addr)}), ...]; last is active."""
     d = Diagram(heap=False, width=520)
     for i, (fname, vs) in enumerate(frames):
         f = d.frame(fname, active=i == len(frames) - 1)
@@ -21,22 +21,22 @@ def cstack(frames, hl=()):
 
 :::: {.columns}
 ::: {.column}
-**Save As copy**
+**Photocopy a drawing**
 
-You get an independent file. Editing the copy leaves the original untouched.
+You get an independent sheet. Marking up the copy leaves the original untouched.
 
 → **by value**
 :::
 ::: {.column}
-**Derived / linked part**
+**Share a link to one file**
 
-Every assembly points to *the same* file. Edit it once and everything that references it changes.
+Everyone with the link opens *the same* file. Edit it once and everyone sees the change.
 
 → **by reference**
 :::
 ::::
 
-::: {.analogy}
+::: {.keyidea}
 Every language decides, for every assignment and every function call, which of these two you get. If you don't know which one applies, you will get bugs that look like magic.
 :::
 
@@ -63,9 +63,9 @@ Every language decides, for every assignment and every function call, which of t
 The stack is scratch space for each function call, and it's wiped when the call returns. The heap is long-term storage. Arrows always go from the stack into the heap.
 :::
 
-# Part 1 — C makes it explicit {background-color="#102a43"}
+# Part 1 — C++ makes it explicit {background-color="#102a43"}
 
-## By value (C) {.smaller}
+## By value (C++) {.smaller}
 
 ::: {.predict}
 After `bump(a)`, is `a` 5 or 6?
@@ -78,13 +78,13 @@ void bump(int x) {
     x = x + 1;
 }
 
-int main(void) {
+int main() {
     int a = 5;
     bump(a);
-    /* a == ? */
+    // a == ?
 }
 """
-print(slides("By value (C)", CODE, "c", [
+print(slides("By value (C++)", CODE, "cpp", [
     Step("6", cstack([("main", {"a": (5, "0x7ff0")})]),
          "`a` is a box in main's frame, at address `0x7ff0`."),
     Step("7,1", cstack([("main", {"a": (5, "0x7ff0")}),
@@ -94,7 +94,40 @@ print(slides("By value (C)", CODE, "c", [
                         ("bump", {"x": (6, "0x7fe8")})], hl={"bump.x"}),
          "Only the copy changes."),
     Step("8", cstack([("main", {"a": (5, "0x7ff0")})], hl={"main.a"}),
-         "bump's frame is destroyed. **`a` is still 5.** This is the *Save As copy* case."),
+         "bump's frame is destroyed. **`a` is still 5.** This is the *photocopy* case."),
+]))
+```
+
+```{python}
+#| output: asis
+def rstack(a, with_x=True, hl=()):
+    """A reference is a second name on the same box: draw it as one box with two names."""
+    d = Diagram(heap=False, width=560)
+    d.frame("main", active=not with_x).var("a, x" if with_x else "a", a, addr="0x7ff0",
+                                           highlight="a" in hl)
+    if with_x:
+        d.frame("bump", active=True)   # no box of its own
+    return d
+
+CODE = """
+void bump(int& x) {
+    x = x + 1;
+}
+
+int main() {
+    int a = 5;
+    bump(a);
+    // a == ?
+}
+"""
+print(slides("By reference (C++)", CODE, "cpp", [
+    Step("6", rstack(5, with_x=False), "Same start. One character changes: `int&`."),
+    Step("7,1", rstack(5),
+         "`int& x` makes `x` **another name for `a`**: one box, two names. No copy is made, so bump's frame holds no box for `x`."),
+    Step("2", rstack(6, hl={"a"}),
+         "Changing `x` changes `a`, because they are the same box."),
+    Step("8", rstack(6, with_x=False, hl={"a"}),
+         "**`a` is now 6.** This is the *shared link* case. The call site `bump(a)` looks identical: only the function's signature tells you."),
 ]))
 ```
 
@@ -108,38 +141,39 @@ def pstack(a, with_p=True, hl=()):
     return d
 
 CODE = """
-void bump(int *p) {
+void bump(int* p) {
     *p = *p + 1;
 }
 
-int main(void) {
+int main() {
     int a = 5;
     bump(&a);
-    /* a == ? */
+    // a == ?
 }
 """
-print(slides("By pointer (C)", CODE, "c", [
+print(slides("By pointer (C++)", CODE, "cpp", [
     Step("6", pstack(5, with_p=False), "Same start."),
     Step("7,1", pstack(5),
-         "`&a` means *the address of a*. `p` holds `0x7ff0`, so it **points at** `a`."),
+         "`&a` means *the address of a*. `p` is a real box that holds `0x7ff0`, so it **points at** `a`."),
     Step("2", pstack(6, hl={"a"}),
          "`*p` means *the box p points at*. We write through the pointer into main's `a`."),
     Step("8", pstack(6, with_p=False, hl={"a"}),
-         "**`a` is now 6.** This is the *linked part* case."),
+         "**`a` is now 6.** Same effect as a reference, but the pointer is visible at the call site: `bump(&a)`."),
 ]))
 ```
 
-## C in one table
+## C++ in one table
 
 | You write | It means |
 |---|---|
 | `int a` | a box holding an int |
-| `int *p` | a box holding the **address** of an int |
+| `int& r = a` | `r` is **another name** for `a` (a reference): no new box |
+| `int* p` | a box holding the **address** of an int (a pointer) |
 | `&a` | the address of `a`, i.e. "where is it?" |
 | `*p` | the box at address `p`, i.e. "go there" |
 
-::: {.analogy}
-A pointer is like the file path stored in the assembly: it isn't the part itself, it says *where the part is*.
+::: {.keyidea}
+A pointer is like a file path: it isn't the file itself, it says *where the file is*. A reference is a second name on the same box.
 :::
 
 # Part 2 — Python: every name is a reference {background-color="#102a43"}
@@ -302,8 +336,8 @@ c = copy.deepcopy(a)  # deep: everything duplicated
 
 [Open this in Python Tutor to step through it](https://pythontutor.com/render.html#code=import%20copy%0Aa%20%3D%20%5B%5B1,%202%5D,%20%5B3,%204%5D%5D%0Ab%20%3D%20a.copy%28%29%0Ac%20%3D%20copy.deepcopy%28a%29%0Ab%5B0%5D%5B0%5D%20%3D%2099%0Aprint%28a,%20c%29&py=3){preview-link="false"}
 
-::: {.analogy}
-**Shallow copy** is a new assembly that still references the original parts. **Deep copy** is *Pack and Go* with copies of every part.
+::: {.keyidea}
+**Shallow copy** is a new folder of shortcuts to the original files. **Deep copy** copies every file too.
 :::
 
 ## Investigate (live)
@@ -328,12 +362,12 @@ print("c:", c)
 
 | Language | Numbers | Arrays / lists / objects |
 |---|---|---|
-| **C** | value | value (structs); arrays decay to pointers; use `*` / `&` explicitly |
-| **C++** | value | value by default; `&` references, smart pointers |
+| **C++** | value | value by default; `&` references and `*` pointers when you ask for them |
+| **C** | value | value (structs); arrays decay to pointers; only `*` / `&` |
 | **Python** | reference, but immutable | reference, mutable |
 | **Java / C#** | value | reference |
 | **MATLAB** | value | value (copy-on-write); `handle` classes are by reference |
-| **NumPy** | — | slicing gives **views**, which share memory (module 13) |
+| **NumPy** | — | slicing gives **views**, which share memory |
 
 ::: {.small}
 Rule of thumb: *assignment and argument passing copy the arrow. Mutation follows the arrow.*
@@ -342,6 +376,6 @@ Rule of thumb: *assignment and argument passing copy the arrow. Mutation follows
 ## Takeaways
 
 - A variable is either **a box holding a value** or **a box holding an arrow**.
-- C makes the arrows explicit with `&` and `*`. In Python *every* name is an arrow.
+- C++ makes the arrows explicit: `int&` (another name) and `int*` (an address). In Python *every* name is an arrow.
 - `x = ...` **rebinds** (moves the arrow), while `x.method()` / `x[i] = ...` **mutates** (follows the arrow).
 - Mutable objects shared through two arrows are aliases. Copy them deliberately, and know the difference between shallow and deep copies.

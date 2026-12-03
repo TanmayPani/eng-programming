@@ -18,17 +18,15 @@ def bits(label, cells, hl=(), places=()):
     return d
 ```
 
-## Every dimension has a kind
+## Every value has a type
 
-::: {.analogy}
-In SolidWorks a **length**, an **angle** and an **instance count** are different kinds of value. You can't type `3.5` into a pattern's instance count, and `25°` isn't a length. Programs work the same way: every value has a **type**.
-:::
+A count of holes can't be `3.5`, and a part number isn't something you multiply. Programs make that explicit: every value has a **type**, and the type decides what you can do with it.
 
 | Type | Example | What it's for |
 |---|---|---|
 | `int` | `4`, `-12`, `1_000_000` | counts, indices, IDs |
 | `float` | `25.4`, `2.1e5`, `0.1` | measurements, anything continuous |
-| `bool` | `True`, `False` | yes/no, pass/fail, suppressed |
+| `bool` | `True`, `False` | yes/no, pass/fail, on/off |
 | `str` | `"6061-T6"`, `'M8'` | names, materials, part numbers |
 
 ## The type decides what an operation means
@@ -85,7 +83,7 @@ print("```{=html}\n" + bits("int8: 13 = 8 + 4 + 1", list("00001101"), hl={4, 5, 
                               places=[128, 64, 32, 16, 8, 4, 2, 1]).html() + "\n```")
 ```
 
-- Every box is a row of **bits**. 8 bits = 1 **byte**. A Python `int` grows as needed; in C an `int` is usually 4 bytes.
+- Every box is a row of **bits**. 8 bits = 1 **byte**. A Python `int` grows as needed; in C++ an `int` is usually 4 bytes.
 - A `float` is 8 bytes (64 bits) split into **sign · exponent · mantissa**, which is scientific notation in base 2:
 
 ```{python}
@@ -118,7 +116,7 @@ False
 
 `0.1` has no exact binary form, just as ⅓ has no exact decimal form. Every float carries a tiny error.
 
-::: {.analogy}
+::: {.keyidea}
 You already know how to handle this: **tolerances**. Never ask whether two floats are *equal*; ask whether they're *within tolerance*.
 :::
 
@@ -137,7 +135,7 @@ abs(measured - nominal) <= 0.05             # same idea, by hand
 - For counts, use `int`, which is exact.
 
 ::: {.notes}
-If a student tries `sum(0.1 for _ in range(10_000))` they'll get exactly `1000.0`: Python 3.12+ `sum()` uses compensated summation. A plain `+=` loop gives `1000.0000000001588`. That's a good moment to note that library functions often handle numerics better than hand-written loops (a theme for module 13).
+If a student tries `sum(0.1 for _ in range(10_000))` they'll get exactly `1000.0`: Python 3.12+ `sum()` uses compensated summation. A plain `+=` loop gives `1000.0000000001588`. That's a good moment to note that library functions often handle numerics better than hand-written loops.
 :::
 
 ## Arithmetic operators

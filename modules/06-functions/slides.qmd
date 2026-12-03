@@ -12,8 +12,8 @@ F = "ƒ recipe"
 
 ## Opening the black box
 
-::: {.analogy}
-In module 01 a function was a library feature: inputs go in and one value comes out. Now we open it up and look at what happens inside during the "rebuild", i.e. the **call**.
+::: {.keyidea}
+In module 01 a function was a black box: inputs go in and one value comes out. Now we open it up and look at what happens inside during the **call**.
 :::
 
 Three questions this module answers:
@@ -127,8 +127,8 @@ def helper(F):
     return F * 2
 ```
 
-::: {.analogy}
-A function that quietly reads a global is like a feature driven by a hidden global variable: it works until someone changes it. Make inputs explicit.
+::: {.keyidea}
+A function that quietly reads a global works until someone changes that global. Make inputs explicit.
 :::
 
 ## Arguments: positional, keyword, default

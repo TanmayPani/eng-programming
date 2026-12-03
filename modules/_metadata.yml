@@ -13,4 +13,4 @@ format:
     highlight-style: github
     preview-links: auto
     embed-resources: false
-    footer: "[← Course map](../../index.html) · Code for CAD Engineers"
+    footer: "[← Course map](../../index.html) · Programming Foundations for Engineers"

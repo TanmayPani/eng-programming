@@ -1,6 +1,8 @@
-# Code for CAD Engineers
+# Programming Foundations for Engineers
 
-Quarto + reveal.js course: programming fundamentals for SolidWorks engineers moving toward ML/AI.
+Quarto + reveal.js course: programming fundamentals (Python, with C++ where memory matters) for
+engineers who are new to code. Every module opens with a small visual project that runs animated,
+then builds it up concept by concept.
 Course plan & rationale: `~/.claude/plans/i-am-creating-a-eager-neumann.md`.
 
 ## Setup
@@ -17,10 +19,11 @@ Always run Quarto through `uv run` so it picks up the project venv (and `memviz`
 
 | Path | What |
 |---|---|
-| `index.qmd` | course map (generated from `modules/_index.json`) |
-| `modules/NN-slug/slides.qmd` | one reveal.js deck per module (01–11, i.e. Part A, are complete; 12–16 are stubs) |
+| `index.qmd` | course map (generated from `modules/_index.json`: title + project per module) |
+| `modules/NN-slug/slides.qmd` | one reveal.js deck per module, 01–11. 01 and 04 use the project-first format; the rest are being converted |
+| `modules/sim.py` | student-facing helpers for live cells: pen `Robot` (`from sim import *`) and frame-by-frame `Canvas` |
 | `modules/_metadata.yml` | shared deck settings (`live-revealjs` format, theme, size) |
-| `theme.scss` | deck theme + `.analogy` / `.predict` callouts |
+| `theme.scss` | deck theme + `.keyidea` / `.predict` callouts |
 | `src/memviz/` | memory-diagram generator for auto-animate step-throughs |
 | `_extensions/r-wasm/live` | quarto-live: in-browser Python via ```` ```{pyodide} ```` cells |
 
@@ -53,11 +56,54 @@ print(slides("Aliasing", "a = [0, 1]\nb = a\nb.append(2)", "python", [
 - `CallTree.trace(fn, *args, label=...)` runs a real recursive function and records its call tree;
   `.html("auto", step_s=0.7)` auto-plays on slide entry (replays on re-entry), `.html("click")` makes
   each call/return a fragment (`returns=False` for calls only). Used on module 08's opening slide.
-- Preview one diagram outside Quarto: `uv run python -m memviz --out demo.html`.
+- Preview outside Quarto: `uv run python -m memviz --out demo.html` (memory diagram) or
+  `uv run python -m memviz --demo scene --out demo.html` (animated scene).
+- `Row(a, b)` puts renderables side by side (e.g. a scene next to memory); `Group` stacks them.
+
+## Animated scenes (memviz `Scene`) and live cells (`sim`)
+
+`Scene(w, h)` records frames of shapes from a real Python run and renders them as an SVG that
+animates itself with generated CSS `@keyframes` when the slide becomes current (and replays on re-entry):
+
+```python
+s = Scene(400, 300)
+s.rect("floor", 0, 282, 400, 18, fill="#cbd2d9")
+for ...:
+    s.circle("ball", x, y, 12, fill="#2f6fde")   # same id = same shape, moved
+    s.snap()                                      # record a frame
+print("```{=html}\n" + s.html("auto") + "\n```")
+```
+
+- `s.at(i)` is a static picture of frame *i*: put it in a `Step` via `Row(s.at(i), memory)`.
+- Shapes: `circle`, `rect`, `line`, `poly`, `text`, `label` (changing text), `grid` (pixels/maze).
+  Position and rotation animate smoothly; fill/stroke/opacity too. Pass `smooth=False` for jumps.
+- Shapes carry no `data-id`: reveal's auto-animate would fight the CSS transforms.
+
+`modules/sim.py` wraps `Scene` for students. The same code runs when the slides are built and in
+the browser, so a slide's demo is produced by exactly the code shown next to it:
+
+- Pen robot: `from sim import *`, `start()`, `forward(100)`, `left(90)`, …, `show()` on the last line.
+  On a slide, `sim.trace(code)` runs code statement by statement and returns the robot plus each
+  statement's line range, frame index, robot state and variables, for building step-throughs (module 01).
+- `Canvas`: `c.circle(x, y)` (a moving ball), `c.dot(x, y)` (a mark that stays), `c.rect`, `c.line`,
+  `c.text`, then `c.frame()`; `c` on the last line plays it (module 04).
+
+A deck whose live cells use `sim` needs this front matter (the files are also listed under
+`project: resources` in `_quarto.yml`):
+
+```yaml
+pyodide:
+  resources:
+    - ../sim.py
+    - ../../src/memviz/scene.py
+```
+
+In the deck's setup cell, set `sys.dont_write_bytecode = True` before `sys.path.insert(0, "..")`
+and `import sim`, so no `__pycache__` ends up in the files sent to the browser.
 
 Don't put a `##` heading directly before a `slides(...)` cell: it makes an empty slide. Step slides fit about 36 characters of code per line at the default 45% code column.
 
 ## Animation policy
 
 All animation is native to the slides: memviz step-throughs (auto-animate), `CallTree`
-(auto-play / fragments), and CSS. No embedded video files.
+(auto-play / fragments), `Scene` (CSS keyframes), and CSS. No embedded video files.

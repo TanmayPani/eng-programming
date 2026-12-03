@@ -1,47 +1,60 @@
 ---
 title: "01 · The Notional Machine & First Functions"
-subtitle: "Part A — Foundations"
+subtitle: "Project: a pen robot"
 pyodide:
   packages: []
+  resources:
+    - ../sim.py
+    - ../../src/memviz/scene.py
 ---
 
 ```{python}
 #| include: false
-from memviz import Step, flat, slides
+import sys
+sys.dont_write_bytecode = True   # keep __pycache__ out of the files shipped to live cells
+sys.path.insert(0, "..")
+from sim import trace
+from memviz import Row, Step, flat, slides
 
-def mem(**vals):
-    hl = vals.pop("_hl", ())
-    return flat(vals, hl)
+def robot_mem(s, extra=(), hl=()):
+    """Memory view: the user's variables, then the robot's own state."""
+    vals = {k: s["vars"][k] for k in extra}
+    vals.update(x=s["x"], y=s["y"], heading=s["heading"], pen=s["pen"])
+    return flat(vals, hl, width=380)
+
+def snap(robot, s, w=330):
+    return robot.scene.at(s["frame"])
 ```
 
-## A program is a feature tree for computation
+## Meet the pen robot {.smaller}
 
-:::: {.columns}
-::: {.column width="45%"}
-**SolidWorks rebuild**
+```{python}
+#| output: asis
+DEMO = """
+def square(size):
+    forward(size)
+    left(90)
+    forward(size)
+    left(90)
+    forward(size)
+    left(90)
+    forward(size)
+    left(90)
 
-1. Sketch1
-2. Boss-Extrude1 ← uses Sketch1
-3. Fillet1 ← uses an edge of Boss-Extrude1
-4. Pattern1 ← repeats Fillet1
-:::
-::: {.column width="55%"}
-**A program**
-
-```python
-length = 120          # 1
-width  = 40           # 2
-area   = length*width # 3 uses 1, 2
-print(area)           # 4
+square(100)
+left(30)
+square(100)
+left(30)
+square(100)
+"""
+demo, _ = trace(DEMO, speed=10, display_width=520)
+print(":::: {.columns}\n::: {.column width=\"38%\"}\n```python\n" + DEMO.strip() + "\n```\n:::\n"
+      "::: {.column width=\"62%\"}\n```{=html}\n" + demo.html("auto") + "\n```\n:::\n::::")
 ```
-:::
-::::
 
-::: {.analogy}
-Both run **top to bottom**, and each step can use only what was built before it.
-:::
+It knows only a handful of instructions: `forward`, `left`, `right`, `pen_up`, `pen_down`. By the end of this module you'll have written programs like this one, and you'll know exactly what the machine does at each line.
 
-## The machine we program, simplified
+## The robot is a tiny computer
 
 ```{mermaid}
 %%| fig-width: 9
@@ -51,52 +64,98 @@ flowchart LR
   C <-->|read / write| M["Memory<br/>numbered boxes"]
 ```
 
-- **Memory** is a long row of numbered boxes, and each box's number is its *address*.
+- The **program** is a list of instructions, run **top to bottom, one at a time**.
+- **Memory** is a long row of numbered boxes, and each box's number is its *address*. The robot keeps its position `x`, `y`, its `heading` and its `pen` in boxes.
 - A **variable** is a *name* we stick on a box.
-- The **CPU** runs one instruction, then the next one, and nothing more.
 
 ::: {.notes}
-This "notional machine" is the mental model we'll reuse in every module. Research on how novices learn programming finds that most misconceptions come from runtime state they can't see, so we make that state visible every time.
+This "notional machine" is the mental model we'll reuse in every module. Research on how novices learn programming finds that most misconceptions come from runtime state they can't see, so we make that state visible every time: here, both the drawing and the memory boxes.
 :::
 
 ```{python}
 #| output: asis
 CODE = """
-length = 120
-width  = 40
-area   = length * width
-length = 150
+forward(100)
+left(90)
+forward(60)
+pen_up()
+left(90)
+forward(100)
 """
-print(slides("Tracing a program", CODE, "python", [
-    Step("1", mem(length=120, _hl={"length"}),
-         "A box gets the label `length` and holds 120."),
-    Step("2", mem(length=120, width=40, _hl={"width"}),
-         "A second box."),
-    Step("3", mem(length=120, width=40, area=4800, _hl={"area"}),
-         "The CPU *reads* both boxes, multiplies them, and *writes* the result."),
-    Step("4", mem(length=150, width=40, area=4800, _hl={"length"}),
-         "**`area` is still 4800.** Assignment is not an equation."),
-]))
+r, st = trace(CODE)
+notes = [
+    "The robot starts at (0, 0) facing right (heading 0). `forward(100)` changes `x`; the pen draws.",
+    "`left(90)` changes **only** `heading`. Nothing moves, nothing is drawn.",
+    "Facing up now, so `forward` changes `y`.",
+    "`pen_up()` flips one box. The picture doesn't change *yet*…",
+    "",
+    "…but now the robot moves **without drawing**. Every instruction reads and writes boxes; the drawing is just a side effect.",
+]
+hl = [{"x"}, {"heading"}, {"y"}, {"pen"}, {"heading"}, {"x"}]
+print(slides("One instruction at a time", CODE, "python", [
+    Step(s["lines"], Row(snap(r, s), robot_mem(s, hl=h)), n)
+    for s, n, h in zip(st, notes, hl)
+], code_width=30))
 ```
 
-## Assignment ≠ equation
+## Variables: names for numbers
 
-:::: {.columns}
-::: {.column}
-**SolidWorks equations** are *live*: change `D1` and everything that depends on it updates on rebuild.
+```{python}
+#| output: asis
+CODE = """
+side = 120
+forward(side)
+left(90)
+side = side / 2
+forward(side)
+"""
+r, st = trace(CODE)
+notes = [
+    "A box gets the label `side` and holds 120. Nothing is drawn: we only stored a number.",
+    "`forward(side)` **reads** the box: the robot moves 120.",
+    "",
+    "Read the right side first (120 / 2 = 60), *then* store the result in `side`. The old 120 is gone.",
+    "Same instruction as line 2, different value in the box, so a shorter line.",
+]
+print(slides("Variables: names for numbers", CODE, "python", [
+    Step(s["lines"], Row(snap(r, s), robot_mem(s, extra=("side",), hl={"side"} if i in (0, 3) else set())), n)
+    for i, (s, n) in enumerate(zip(st, notes))
+], code_width=30))
+```
+
+## Predict: `=` is not an equation {.smaller}
+
+::: {.predict}
+How long is the line the robot draws: 70.7 or 141.4?
 :::
-::: {.column}
-**`=` in code** means: *evaluate the right-hand side **now**, and store the result in the box on the left.*
 
-Later changes to the inputs don't flow through.
-:::
-::::
+```python
+side = 100
+diagonal = side * 1.414
+side = 50
+forward(diagonal)
+```
 
-::: {.analogy}
-Read `area = length * width` as "**area ← length × width**".
-:::
+. . .
 
-## Predict {.smaller}
+```{python}
+#| output: asis
+CODE = """
+side = 100
+diagonal = side * 1.414
+side = 50
+forward(diagonal)
+"""
+r, st = trace(CODE, height=120, display_width=420)
+print(":::: {.columns}\n::: {.column width=\"45%\"}\n"
+      "**141.4.** Line 2 computed `diagonal` **once**, using the `side` that was in the box *then*. "
+      "Changing `side` afterwards changes nothing else.\n\n"
+      "Read `diagonal = side * 1.414` as \"**diagonal ← side × 1.414**\": evaluate the right side **now** and store the result.\n"
+      ":::\n::: {.column width=\"55%\"}\n```{=html}\n" + r.html("auto") + "\n```\n"
+      "```{=html}\n" + flat({"side": 50, "diagonal": 141.4}, {"diagonal"}).html() + "\n```\n:::\n::::")
+```
+
+## Predict: order matters {.smaller}
 
 ::: {.predict}
 What do `a` and `b` hold at the end?
@@ -111,6 +170,10 @@ b = a
 
 ```{python}
 #| output: asis
+def mem(**vals):
+    hl = vals.pop("_hl", ())
+    return flat(vals, hl)
+
 SWAP = """
 a = 3
 b = 7
@@ -120,7 +183,7 @@ b = a
 print(slides("Swap, attempt 1", SWAP, "python", [
     Step("1-2", mem(a=3, b=7), ""),
     Step("3", mem(a=7, b=7, _hl={"a"}), "The 3 is **overwritten**, so it's gone."),
-    Step("4", mem(a=7, b=7, _hl={"b"}), "Both are 7. Order matters, just like the feature tree."),
+    Step("4", mem(a=7, b=7, _hl={"b"}), "Both are 7. Lines run in order, and each one sees only what the lines before it left in the boxes."),
 ]))
 ```
 
@@ -145,72 +208,72 @@ a, b = b, a
 :::
 ::::
 
-## Investigate & modify (live) {.smaller}
+## Your turn: draw a triangle (live) {.smaller}
 
-Edit and run this in the browser. Before you press run, predict what it will print.
+Predict the shape, then run it. The last line, `show()`, plays the drawing.
+**Modify:** (1) make the robot end up facing right again; (2) change `side` to 80. How many lines did you edit?
 
 ```{pyodide}
-length = 120
-width = 40
-area = length * width
-length = 150
-print("length =", length, " area =", area)
-# Modify: make `area` reflect the new length. What line do you add, and where?
-# Then ask yourself: how would you avoid having to *remember* to do that?
+from sim import *
+start()
+
+side = 150
+forward(side)
+left(120)
+forward(side)
+left(120)
+forward(side)
+show()
 ```
 
-## Want a live equation? Write a function
+## Drawing a square, again and again
 
-:::: {.columns}
-::: {.column}
-**SolidWorks equation**
+To draw three squares we'd type `forward` / `left` **24 times**. Copy-paste is how bugs are born: change the size and you must find every copy.
 
-```
-"Area" = "Length@Sketch1" * "Width@Sketch1"
-```
-
-Re-evaluated on every rebuild.
-:::
-::: {.column}
-**A function**
+Instead, give the instructions a name **once**:
 
 ```python
-def area(length, width):
-    return length * width
+def square(size):
+    forward(size)
+    left(90)
+    forward(size)
+    left(90)
+    forward(size)
+    left(90)
+    forward(size)
+    left(90)
 ```
 
-Re-evaluated on every **call**.
-:::
-::::
-
-::: {.analogy}
-`def` stores a **recipe**, not a result. Nothing is calculated until you *call* it.
+::: {.keyidea}
+`def` stores a **recipe**, not a result. Nothing is drawn until you *call* it: `square(100)`.
 :::
 
 ```{python}
 #| output: asis
 FN = """
-def area(length, width):
-    return length * width
+def square(size):
+    forward(size)
+    left(90)
+    forward(size)
+    left(90)
+    forward(size)
+    left(90)
+    forward(size)
+    left(90)
 
-L = 120
-W = 40
-A1 = area(L, W)
-L = 150
-A2 = area(L, W)
+square(100)
+square(50)
 """
-R = "ƒ recipe"
+r, st = trace(FN, speed=12)
+notes = [
+    "`def` puts the recipe in a box named `square`. **Nothing is drawn yet.**",
+    "A **call** runs the whole recipe with `size` = 100.",
+    "Call it again with a different input: same recipe, new result. One definition, any number of squares.",
+]
 print(slides("Defining vs. calling", FN, "python", [
-    Step("1-2", mem(area=R, _hl={"area"}),
-         "`def` puts the recipe in a box named `area`. **Nothing is computed yet.**"),
-    Step("4-5", mem(area=R, L=120, W=40), ""),
-    Step("6", mem(area=R, L=120, W=40, A1=4800, _hl={"A1"}),
-         "A **call** runs the recipe with the *current* inputs and hands back one value."),
-    Step("7", mem(area=R, L=150, W=40, A1=4800, _hl={"L"}),
-         "`A1` is still 4800. It holds a *result*, not the recipe."),
-    Step("8", mem(area=R, L=150, W=40, A1=4800, A2=6000, _hl={"A2"}),
-         "Call again and you get a fresh result. That's how you get the live equation: you re-run it by calling."),
-]))
+    Step(s["lines"], Row(snap(r, s), robot_mem(s, extra=("square",), hl={"square"} if i == 0 else set())), n)
+    for i, (s, n) in enumerate(zip(st, notes))
+], code_width=30))
 ```
 
 ## A function is a black box
@@ -219,84 +282,96 @@ print(slides("Defining vs. calling", FN, "python", [
 %%| fig-width: 9
 %%{init: {"themeVariables": {"fontSize": "26px"}}}%%
 flowchart LR
-  I1["length = 150"] --> F["area(length, width)<br/>return length * width"]
-  I2["width = 40"] --> F
-  F --> O["6000"]
+  I1["n = 6"] --> F["turn_angle(n)<br/>return 360 / n"]
+  F --> O["60.0"]
 ```
 
-| Term | Meaning | SolidWorks |
-|---|---|---|
-| **parameters** | named inputs (`length`, `width`) | driving dimensions |
-| **call** `area(150, 40)` | run the recipe with these inputs | rebuild |
-| **`return`** | the single result that comes back | the evaluated dimension |
+Some functions **do** something (`square` draws). Others **compute** something and hand it back with `return`:
+
+```python
+def turn_angle(n):          # how far to turn at each corner of an n-sided shape
+    return 360 / n
+
+print(turn_angle(6))        # 60.0
+```
+
+| Term | Meaning |
+|---|---|
+| **parameter** | a named input (`n`, `size`) |
+| **call** `turn_angle(6)` | run the recipe with this input |
+| **`return`** | the single result that comes back to the caller |
 
 ::: {.notes}
-Keep the box closed for now. What happens *inside* a call (where `length` and `width` live, and why the function can't see your other variables) is module 06, once students have the memory model to see it.
+Keep the box closed for now. What happens *inside* a call (where `size` lives, and why the function can't see your other variables) is module 06, once students have the memory model to see it.
 :::
 
 ## Functions use functions
 
 ::: {.predict}
-What does this print?
+What does this draw?
 :::
 
 ```python
-def area(b, h):
-    return b * h
+def turn_angle(n):
+    return 360 / n
 
-def stress(force, b, h):
-    return force / area(b, h)
-
-print(stress(12_000, 20, 10))   # N and mm, so the answer is in MPa
+def triangle(size):
+    a = turn_angle(3)
+    forward(size)
+    left(a)
+    forward(size)
+    left(a)
+    forward(size)
+    left(a)
 ```
 
 . . .
 
-`60.0`. `stress` calls `area`, the same way a feature references another feature. You build big calculations out of small ones you've already checked.
+An equilateral triangle: `triangle` calls `turn_angle(3)`, which returns `120.0`. You build big things from small ones you've already checked.
 
-::: {.analogy}
-Library features: define them once, then reuse them with different inputs.
-:::
+## Your turn: a hexagon (live) {.smaller}
 
-## Investigate & modify: your own formula (live) {.smaller}
-
-Finish `tip_deflection` for a cantilever with a rectangular section, $\delta = \dfrac{F L^3}{3 E I}$, using `second_moment`.
+Write `hexagon(size)` using `turn_angle`, then draw two hexagons of different sizes.
 
 ```{pyodide}
-def second_moment(b, h):
-    return b * h**3 / 12
+from sim import *
+start()
 
-def tip_deflection(F, L, E, b, h):
-    # TODO: return F * L**3 / (3 * E * I), with I from second_moment
+def turn_angle(n):
+    return 360 / n
+
+def hexagon(size):
+    a = turn_angle(6)
+    # TODO: six times forward(size), left(a)
     ...
 
-print(tip_deflection(F=500, L=300, E=200_000, b=20, h=10))   # N, mm, MPa -> mm
-# Modify: what happens to the deflection if you double h? Predict, then run it.
+hexagon(80)
+hexagon(40)
+show()
+# Notice how tedious "six times" is to type. Module 04 (loops) fixes that.
+```
+
+## Make: a star
+
+A 5-pointed star is drawn with 5 lines, turning **144°** after each one. Write `star(size)`, then draw three stars of different sizes, turning a little between them.
+
+```{pyodide}
+from sim import *
+start()
+
+# def star(size): ...
+
+show()
 ```
 
 ::: {.notes}
-Answer: 13.5 mm. Doubling h divides it by 8, giving 1.6875 mm, because I goes as h³. A fast group can also try a loop over h, which is a preview of module 04.
-:::
-
-## Make
-
-Trace this by hand in a table with one column per variable and one row per line, then check it in the live cell:
-
-```python
-x = 2
-y = x * 3
-x = y - x
-y = y + x
-```
-
-::: {.small}
-Answer: `x = 4`, `y = 10`
+Answer: forward(size); right(144) five times. Why 144: the exterior angle at each point of a {5/2} star polygon is 180 − 36 = 144. A fast group can try a 7-pointed star (turn 360·3/7 ≈ 154.3).
 :::
 
 ## Takeaways
 
-- **Memory** is labelled boxes, and the **CPU** runs one instruction at a time, in order.
-- `=` **copies a value into a box now**. It is not a live equation.
-- **`def` stores a recipe. A call runs it** with the current inputs and returns one value. Calling again recomputes, which is how you get a live equation.
-- Functions build on functions, like features build on features. How a call works *inside* is module 06.
+- **Memory** is labelled boxes, and the **CPU** runs one instruction at a time, in order. The robot's drawing is a side effect of boxes changing.
+- `=` **stores a value in a box now**. It is not a live equation.
+- **`def` stores a recipe. A call runs it** with the inputs you give it. `return` hands one value back.
+- Functions build on functions. How a call works *inside* is module 06.
 - Tracing, i.e. following what happens to the boxes step by step, is the core debugging skill. We'll use it in every module.

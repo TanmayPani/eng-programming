@@ -4,9 +4,13 @@ project:
   render:
     - index.qmd
     - modules/*/slides.qmd
+  resources:
+    # fetched by live (Pyodide) cells: `from sim import ...`
+    - modules/sim.py
+    - src/memviz/scene.py
 
 website:
-  title: "Code for CAD Engineers"
+  title: "Programming Foundations for Engineers"
   navbar:
     left:
       - href: index.qmd

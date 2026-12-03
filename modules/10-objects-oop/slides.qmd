@@ -24,18 +24,16 @@ def objs(globals_, frame=None, instances=(), hl=()):
     return d
 ```
 
-## Part families
+## Template and instances
 
-::: {.analogy}
-A part with a **design table** is a *template*: the same features, driven by different values. Each **configuration** is one concrete version with its own dimensions. In code the template is a **class**, and each configuration is an **instance** (an object).
-:::
+A **class** is a template: it says what data every plate has and what you can ask a plate. Each **instance** (an object) is one concrete plate with its own numbers.
 
-| SolidWorks | Code |
+| Idea | Code |
 |---|---|
-| part with a design table | **class** `Plate` |
-| a configuration | **instance** `Plate(100, 40, 3)` |
-| dimensions / custom properties | **attributes** `p.L`, `p.t` |
-| mass properties, evaluate | **methods** `p.mass()` |
+| the template | **class** `Plate` |
+| one concrete plate | **instance** `Plate(100, 40, 3)` |
+| its data | **attributes** `p.L`, `p.t` |
+| what you can ask it | **methods** `p.mass()` |
 
 ## Why not just a dict?
 
@@ -154,11 +152,11 @@ top.mass()        # 0.2572: recursion, without writing any
 - That's **polymorphism**, and it's why the assembly tree from module 08 needs no `if "children" in node` checks here.
 - An assembly can contain assemblies, so `mass()` calls `mass()`: the recursion is built into the structure.
 
-::: {.analogy}
-**Mates** work the same way: a mate doesn't care what part it's attached to, only that the part has the right face or axis. A shared method name like `mass()` is that kind of agreed contact point, called an **interface**.
+::: {.keyidea}
+The caller doesn't care what kind of thing it has, only that it answers `mass()`. A shared method name like that is an agreed contact point, called an **interface**.
 :::
 
-## Inheritance: a derived part
+## Inheritance: a specialised kind
 
 ```python
 import math
@@ -176,7 +174,7 @@ DrilledPlate(100, 40, 3, hole_d=8, n_holes=4).mass()
 ```
 
 - `DrilledPlate` **inherits** everything from `Plate` and **overrides** only what changes.
-- Use inheritance for a true "is a kind of" relationship. **Prefer composition** ("has a") otherwise, because deep inheritance trees become as fragile as deeply derived parts.
+- Use inheritance for a true "is a kind of" relationship. **Prefer composition** ("has a") otherwise, because deep inheritance trees become fragile.
 
 ## When to write a class
 
@@ -187,7 +185,7 @@ DrilledPlate(100, 40, 3, hole_d=8, n_holes=4).mass()
 | e.g. `tip_deflection(F, L, …)` | e.g. `Plate`, `Assembly`, `Material` |
 
 ::: {.small}
-Most ML code you'll meet (PyTorch models, scikit-learn estimators) is built from classes: `model = Regressor(...)`, then `model.fit(X, y)`, then `model.predict(X)`. Now you can read it.
+Most libraries you'll meet are built from classes: you create an object, then call its methods, e.g. `f = open(path)`, then `f.read()`. Now you can read that code.
 :::
 
 ## Live: the classes (run me first)

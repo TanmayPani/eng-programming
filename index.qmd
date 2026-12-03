@@ -1,25 +1,26 @@
 ---
-title: "Code for CAD Engineers"
-subtitle: "Programming fundamentals → ML/AI in the design loop"
+title: "Programming Foundations for Engineers"
+subtitle: "How programs really work: memory, loops, functions, recursion, objects"
 ---
 
-A fast-paced course for engineers who know SolidWorks well and are new to code.
-Part A builds a **language-agnostic mental model** of what a program does in memory. Part B makes it concrete in Python and works toward ML.
+A fast-paced course for engineers who are new to code.
+It builds a clear mental model of what a program does in memory, in Python, with C++ alongside wherever memory matters.
 
-**The big idea:** *a program is a feature tree for computation.*
+Every module starts with **something you'll build**: watch it run, then take it apart one concept at a time.
 
 ```{python}
 #| output: asis
 import json
 from pathlib import Path
 mods = json.loads(Path("modules/_index.json").read_text())
-for part, name in [("A", "Part A — Foundations"), ("B", "Part B — Python toward ML/AI")]:
-    print(f"\n## {name}\n\n| # | Module | SolidWorks analogy |\n|---|---|---|")
-    for m in mods:
-        if m["part"] == part:
-            print(f"| {m['slug'][:2]} | [{m['title']}](modules/{m['slug']}/slides.qmd) | {m['analogy']} |")
+print("\n| # | Module | You'll build |\n|---|---|---|")
+for m in mods:
+    print(f"| {m['slug'][:2]} | [{m['title']}](modules/{m['slug']}/slides.qmd) | {m['project']} |")
 ```
 
 ## How each module runs
 
-Predict → Run (step-through memory animation) → Investigate & Modify (live Python cell) → Make.
+1. **Watch it:** the finished project runs, animated.
+2. **Build it:** step through the code with the memory and the picture changing together.
+3. **Predict, run, modify:** live Python in the browser, no installation.
+4. **Make:** extend the project yourself.

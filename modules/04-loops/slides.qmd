@@ -1,63 +1,115 @@
 ---
 title: "04 · Loops"
-subtitle: "Part A — Foundations"
+subtitle: "Project: a bouncing ball"
+pyodide:
+  packages: []
+  resources:
+    - ../sim.py
+    - ../../src/memviz/scene.py
 ---
 
 ```{python}
 #| include: false
-from memviz import Group, Step, TraceTable, flat, slides
+import sys
+sys.dont_write_bytecode = True   # keep __pycache__ out of the files shipped to live cells
+sys.path.insert(0, "..")
+from sim import Canvas
+from memviz import Group, Row, Scene, Step, TraceTable, flat, slides
+
+BLUE, GHOST, FLOOR = "#2f6fde", "#b9cdf3", "#cbd2d9"
 
 def mem(**vals):
     hl = vals.pop("_hl", ())
-    return flat(vals, hl)
+    return flat(vals, hl, width=330)
+
+def ball_scene(ys, w=200, h=300):
+    """Static picture: earlier positions as faint ghosts, the current one solid."""
+    s = Scene(w, h, width=w * 0.9)
+    s.rect("floor", 0, 282, w, 18, fill=FLOOR)
+    for i, y in enumerate(ys):
+        s.circle(f"g{i}", w / 2, y, 12, fill=BLUE if i == len(ys) - 1 else GHOST)
+    s.snap()
+    return s.at(0)
 ```
 
-## A linear pattern is a loop
+## A bouncing ball {.smaller}
 
-::: {.analogy}
-**Linear pattern:** 4 instances, 25 mm spacing. You describe the *rule* once, and SolidWorks repeats it. A **loop** does the same: one block of code, run once per instance.
-:::
+```{python}
+#| output: asis
+DEMO = """
+c = Canvas(400, 300)
+c.rect(0, 282, 400, 18)  # floor
 
-```python
-for i in range(4):        # i = 0, 1, 2, 3
-    x = i * 25
-    print("hole at", x)
+x, y = 20, 30    # position
+v = 0            # speed down
+for frame in range(240):
+    v = v + 0.5  # gravity
+    x = x + 1.5
+    y = y + v
+    if y > 270:  # floor?
+        y = 270
+        v = -0.8 * v  # bounce
+    c.circle(x, y)
+    c.frame()
+"""
+ns = {"Canvas": Canvas}
+exec(DEMO, ns)
+print(":::: {.columns}\n::: {.column width=\"45%\"}\n```python\n" + DEMO.strip() + "\n```\n:::\n"
+      "::: {.column width=\"55%\"}\n```{=html}\n" + ns["c"].html() + "\n```\n:::\n::::")
 ```
 
-- `range(4)` gives **0, 1, 2, 3**: four values, *starting at 0*. The seed feature is instance 0.
-- The indented block is the **loop body**. It runs once per value of `i`.
+Every animation, every simulation, every game is this shape: **update the state a tiny bit, draw it, repeat.** The *repeat* is a **loop**: lines 7–14 run 240 times, and each pass draws one frame.
+
+## One pass of the loop = one frame
 
 ```{python}
 #| output: asis
 CODE = """
-n = 4
-pitch = 25
-for i in range(n):
-    x = i * pitch
-    print(x)
+y = 30
+v = 0
+for frame in range(8):
+    v = v + 10
+    y = y + v
+    if y > 270:
+        y = 270
+        v = -0.8 * v
 print("done")
 """
-H = ["i", "x", "printed"]
-rows = []
-steps = [Step("1-2", Group(mem(n=4, pitch=25), TraceTable(H, [])),
-              "Set up. Nothing repeats yet.")]
-for i in range(4):
-    rows.append([i, i * 25, i * 25])
-    note = ("Line 3 gives `i` its next value. Then the body runs **with that value**."
-            if i == 0 else f"Back to line 3: `i` becomes {i}. Same body, new value.")
-    steps.append(Step("3-5", Group(mem(n=4, pitch=25, i=i, x=i * 25, _hl={"i", "x"}),
-                                   TraceTable(H, list(rows))), note))
-steps.append(Step("6", Group(mem(n=4, pitch=25, i=3, x=75), TraceTable(H, list(rows), hl_last=False)),
-                  "`range(4)` is used up, so execution continues after the loop. `i` keeps its last value, 3."))
-print(slides("Tracing a for loop", CODE, "python", steps))
+H = ["frame", "v", "y"]
+NOTES = {
+    0: "Line 3 gives `frame` its first value, 0. Then the **body** (lines 4–8) runs once: speed up, move.",
+    1: "Back to line 3: `frame` becomes 1. Same body, new values.",
+    2: "The ball falls faster every frame: `v` grows by 10 each pass, and `y` grows by `v`.",
+    6: "Frame 6: `y` would be past the floor, so the `if` fires. Put the ball on the floor and **reverse** the speed, keeping 80% of it.",
+    7: "Going **up** now: `v` is negative, so `y` shrinks.",
+}
+y, v, rows, ys = 30, 0, [], [30]
+steps = [Step("1-2", Row(ball_scene(ys), Group(mem(y=30, v=0), TraceTable(H, []))),
+              "Set up the state: a position and a speed. Nothing repeats yet.")]
+for f in range(8):
+    v = v + 10
+    y = y + v
+    bounced = y > 270
+    if bounced:
+        y, v = 270, -0.8 * v
+    ys.append(y)
+    rows.append([f, f"{v:g}", f"{y:g}"])
+    if f in NOTES:
+        steps.append(Step("3-8" if bounced else "3-5", Row(ball_scene(ys), Group(
+            mem(frame=f, y=f"{y:g}", v=f"{v:g}", _hl={"y", "v"}), TraceTable(H, list(rows)))), NOTES[f]))
+steps.append(Step("9", Row(ball_scene(ys), Group(mem(frame=7, y=f"{y:g}", v=f"{v:g}"),
+                                                 TraceTable(H, list(rows), hl_last=False))),
+                  "`range(8)` is used up after frame 7, so execution continues after the loop. "
+                  "Frames 3–5 happened too: they're in the table, we just skipped their slides."))
+print(slides("One pass = one frame", CODE, "python", steps, code_width=36))
 ```
 
 ## The tracing table
 
 The table on the last slides is the most useful debugging tool you'll learn: **one column per variable, one row per pass through the loop.**
 
-- When a loop gives the wrong answer, trace the **first two** and the **last** iteration by hand.
-- Most loop bugs are **off-by-one**: `range(n)` stops at `n - 1`.
+- When a loop gives the wrong answer, trace the **first two** and the **last** pass by hand.
+- Most loop bugs are **off-by-one**: `range(n)` gives 0 … n − 1, which is *n* values but stops *before* n.
 
 | You want | Write |
 |---|---|
@@ -66,131 +118,172 @@ The table on the last slides is the most useful debugging tool you'll learn: **o
 | 0, 5, 10, …, 45 | `range(0, 50, 5)` |
 | n−1 down to 0 | `range(n - 1, -1, -1)` |
 
-## Accumulators
+## Accumulators: counting the bounces
 
-A loop that **builds up** a result: a sum, a count, a maximum.
+A variable that **builds up** a result across passes: a count, a sum, a maximum.
 
 ```python
-masses_kg = [0.42, 1.10, 0.08, 0.35]
+bounces = 0                  # 1. start from the neutral value
+lowest_v = 0
+for frame in range(240):
+    v = v + 0.5
+    y = y + v
+    if y > 270:
+        y = 270
+        v = -0.8 * v
+        bounces = bounces + 1    # 2. update it inside the loop
+    if v < lowest_v:
+        lowest_v = v
 
-total = 0.0                 # 1. start from the neutral value
-heaviest = masses_kg[0]
-for m in masses_kg:         # 2. a for loop can walk any collection directly
-    total = total + m       # 3. update the result every pass
-    if m > heaviest:
-        heaviest = m
-
-print(total, heaviest)      # 1.95  1.1
+print(bounces, lowest_v)     # 3. use it after the loop
 ```
 
 ::: {.small}
-`masses_kg` is a **list**, which is module 05. For now: a `for` loop can walk any collection directly, with no index needed.
+Start a count or a sum at `0`. For a maximum or minimum, start at the first value you see, or at something every real value beats.
 :::
 
-## while: repeat *until* a condition is met
+## while: repeat *until* something happens
 
 Use `for` when you know **how many** times. Use `while` when you know **when to stop**.
 
 ```{python}
 #| output: asis
 CODE = """
-def deflection(h):  # module 01
-    return 13_500 / h**3
-
-h = 5
-while deflection(h) > 2.0:
-    h = h + 5
-print(h)
+y, v = 30, 0
+bounces = 0
+while bounces < 3:
+    v = v + 0.5
+    y = y + v
+    if y > 270:
+        y = 270
+        v = -0.8 * v
+        bounces = bounces + 1
+    c.circle(200, y)
+    c.frame()
 """
-H = ["h", "δ (mm)", "δ > 2.0 ?"]
-data = [(5, 108.0), (10, 13.5), (15, 4.0), (20, 1.6875)]
-steps, rows = [], []
-for k, (h, dl) in enumerate(data):
-    rows.append([h, f"{dl:g}", "yes, so repeat" if dl > 2 else "no, so stop"])
-    note = ("Check the condition **before** each pass." if k == 0 else
-            "Still too flexible, so make it 5 mm deeper." if dl > 2 else
-            "The condition is false, so the loop ends.")
-    steps.append(Step("5-6" if dl > 2 else "5", Group(mem(h=h, _hl={"h"}), TraceTable(H, list(rows))), note))
-steps.append(Step("7", Group(mem(h=20), TraceTable(H, list(rows), hl_last=False)),
-                  "Prints `20`: the first depth (in 5 mm steps) that meets a 2 mm limit."))
-print(slides("Iterating a design", CODE, "python", steps))
+c = Canvas(400, 300, display_width=420)
+c.rect(0, 282, 400, 18)
+ns = {"c": c}
+exec(CODE, ns)
+c.text(20, 20, "bounces = 3: stop", name="done")
+c.frame(20)
+print(":::: {.columns}\n::: {.column width=\"50%\"}\n```python\n" + CODE.strip() + "\n```\n:::\n"
+      "::: {.column width=\"50%\"}\n```{=html}\n" + c.html() + "\n```\n\n"
+      "The condition is checked **before every pass**. After the third bounce `bounces < 3` is false, and the loop ends: "
+      "we never had to work out how many frames that takes.\n:::\n::::")
 ```
-
-::: {.notes}
-`13_500 / h**3` is the module 01 cantilever with F = 500 N, L = 300 mm, b = 20 mm and steel: F·L³/(3·E·b·h³/12) = 4·F·L³/(E·b·h³) = 13 500 / h³. It's collapsed to one number so the loop fits on the slide.
-:::
 
 ## Loops that never end
 
-```python
-h = 5
-while tip_deflection(500, 300, 200_000, 20, h) > 2.0:
-    print(h)          # forgot to change h, so the condition never changes
-```
-
-- If nothing in the body changes the condition, a `while` loop runs **forever**. Stop it with **Ctrl+C**.
-- Guard real searches with a limit, and use `break` to leave early:
-
-```python
-for h in range(5, 200, 5):     # never more than 39 tries
-    if tip_deflection(500, 300, 200_000, 20, h) <= 2.0:
-        break                  # jump out of the loop now
-print(h)
-```
-
-## Nested loops: a 2D pattern
-
 ::: {.predict}
-How many times does `print` run?
+This should drop the ball until it hits the floor. What actually happens?
 :::
 
 ```python
-for row in range(3):
-    for col in range(4):
-        print("hole at", col * 25, row * 30)
+y, v = 30, 0
+while y < 300:          # until the ball reaches the floor at 300?
+    v = v + 0.5
+    y = y + v
+    if y > 270:
+        y = 270         # ...but this keeps y at 270 or less
+        v = -0.8 * v
 ```
 
 . . .
 
-**12**: the inner loop runs completely for *each* pass of the outer loop, so 3 × 4.
+It **never stops**: the bounce puts `y` back to 270 every time, so `y < 300` is always true. Stop a stuck program with **Ctrl+C** (or the stop button).
 
-::: {.analogy}
-A 100 × 100 grid pattern is 10,000 instances, and you feel it in rebuild time. Nested loops multiply the same way. That cost is module 09.
-:::
+- If nothing in the body can make the condition false, a `while` loop runs forever.
+- Guard real searches with a limit, and use `break` to leave early:
 
-## Investigate & modify (live) {.smaller}
-
-```{pyodide}
-def tip_deflection(F, L, E, b, h):
-    return 4 * F * L**3 / (E * b * h**3)
-
-for h in range(5, 35, 5):
-    print(h, round(tip_deflection(500, 300, 200_000, 20, h), 3))
-
-# Modify 1: step by 1 mm instead of 5. What is the smallest h with deflection <= 2.0 mm?
-# Modify 2: use break so it stops at that h instead of printing them all.
+```python
+for frame in range(10_000):   # never more than 10,000 passes
+    ...
+    if bounces == 3:
+        break                 # jump out of the loop now
 ```
 
-## Make: a circular pattern
+## Nested loops: a grid of balls
 
-Print the (x, y) centres of **6 holes** on a **100 mm PCD**, the first one at 0°.
+::: {.predict}
+How many balls, and in what order do they appear?
+:::
 
-```{pyodide}
-import math
-
-n = 6
-pcd = 100
-# for each hole i: angle = 2π·i / n,  x = r·cos(angle),  y = r·sin(angle)
+```{python}
+#| output: asis
+CODE = """
+for row in range(3):
+    for col in range(4):
+        c.dot(60 + col * 90,
+              60 + row * 90)
+        c.frame(8)
+"""
+c = Canvas(400, 280, display_width=420)
+exec(CODE, {"c": c})
+c.frame(10)
+print(":::: {.columns}\n::: {.column width=\"45%\"}\n```python\n" + CODE.strip() + "\n```\n\n"
+      "`c.dot` leaves a mark that stays (unlike the moving `c.circle`).\n:::\n"
+      "::: {.column width=\"55%\"}\n. . .\n\n```{=html}\n" + c.html() + "\n```\n\n"
+      "**12**, row by row, left to right: the inner loop runs completely for *each* pass of the outer loop, so 3 × 4.\n:::\n::::")
 ```
 
 ::: {.notes}
-Answer: r = 50, angle = 2 * math.pi * i / n, then print(round(x, 2), round(y, 2)). Expect values such as (25.0, 43.3) for i = 1. Extension: a start-angle offset parameter, then wrap it all in a `bolt_circle(n, pcd, start_deg)` function.
+Nested loops multiply: 100 × 100 is 10,000 passes. That cost is module 09.
+:::
+
+## Your turn: change the physics (live) {.smaller}
+
+**Modify:** (1) make the ball bouncier (lose only 5% per bounce); (2) make gravity weaker, like the Moon; (3) count the bounces and `print` the count.
+
+```{pyodide}
+from sim import Canvas
+c = Canvas(400, 300, display_width=380)
+c.rect(0, 282, 400, 18)
+
+x, y, v = 20, 30, 0
+for frame in range(240):
+    v = v + 0.5
+    x = x + 1.5
+    y = y + v
+    if y > 270:
+        y = 270
+        v = -0.8 * v
+    c.circle(x, y)
+    c.frame()
+c
+```
+
+## Make: bounce off the walls
+
+The ball flies off the right edge. Give it a horizontal speed `vx` and make it **bounce off both walls** (x = 12 and x = 388), with no energy loss sideways. Run it for 600 frames.
+
+```{pyodide}
+from sim import Canvas
+c = Canvas(400, 300, display_width=380)
+c.rect(0, 282, 400, 18)
+
+x, y, v = 20, 30, 0
+vx = 4
+for frame in range(600):
+    v = v + 0.5
+    y = y + v
+    # TODO: move x by vx, and reverse vx at the walls
+    if y > 270:
+        y = 270
+        v = -0.8 * v
+    c.circle(x, y)
+    c.frame()
+c
+```
+
+::: {.notes}
+Answer: x = x + vx; if x > 388 or x < 12: vx = -vx. Extension: two balls (x1, y1, v1 and x2, y2, v2) with different names: c.circle(x2, y2, name="ball2", color="crimson"). That's awkward with separate variables, which motivates lists (module 05) and objects (module 10).
 :::
 
 ## Takeaways
 
-- A **for** loop repeats a block once per item: a pattern with known instances. `range(n)` is 0 … n−1.
-- A **while** loop repeats *until* a condition is false. Make sure the body changes the condition.
-- Accumulators build up a result. Start them at the neutral value.
-- Nested loops **multiply** their counts.
+- A **for** loop repeats a block once per value: `range(n)` is 0 … n−1. Every animation and simulation is a loop: **update, draw, repeat**.
+- A **while** loop repeats *until* its condition is false. Make sure the body can make it false.
+- **Accumulators** build up a result across passes. Start them at the neutral value.
+- **Nested** loops multiply their counts.
 - When a loop misbehaves, write the **tracing table**.

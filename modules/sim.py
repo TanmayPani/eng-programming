@@ -1,0 +1,233 @@
+"""sim: tiny drawing and animation helpers for the course's live cells.
+
+    from sim import Robot
+    r = Robot()
+    r.forward(100)
+    r.left(90)
+    r            # the last line of a cell shows the animation
+
+    from sim import Canvas
+    c = Canvas(400, 300)
+    for t in range(60):
+        c.circle(200, 5 * t, 12)    # draw this frame...
+        c.frame()                   # ...and record it
+    c
+
+The same code runs in the browser (Pyodide) and when the slides are built, so a
+demo on a slide is produced by exactly the code shown next to it.
+"""
+from __future__ import annotations
+
+import math
+
+try:
+    from memviz.scene import Scene
+except ImportError:  # in the browser: shipped as a plain file next to this package
+    import sys
+    sys.path.insert(0, "src/memviz")
+    from scene import Scene
+
+__all__ = ["Canvas", "Robot", "backward", "forward", "left", "pen_down", "pen_up",
+           "right", "show", "start"]
+
+BLUE, INK, GREY = "#2f6fde", "#1f2933", "#cbd2d9"
+
+
+class Robot:
+    """A pen robot. It starts in the middle, facing right (east), pen down.
+
+    forward(d) moves d units in the direction it faces, drawing a line if the pen
+    is down. left(a) / right(a) turn on the spot by a degrees.
+    """
+
+    def __init__(self, width=400, height=300, *, speed=8, display_width=None,
+                 color=INK, fps=30, show_robot=True):
+        self.x, self.y, self.heading = 0.0, 0.0, 0.0
+        self._turned = 0.0                       # unwrapped heading, for smooth turns
+        self.pen = True
+        self.color = color
+        self.speed = speed                       # units drawn per animation frame
+        self.show_robot = show_robot
+        self._w, self._h = width, height
+        self.scene = Scene(width, height, width=display_width or width, fps=fps)
+        self._n = 0
+        self._draw_robot()
+        self.scene.snap(5)
+
+    # screen coordinates: origin in the middle, y up (like a maths graph)
+    def _sx(self, x):
+        return self._w / 2 + x
+
+    def _sy(self, y):
+        return self._h / 2 - y
+
+    def _draw_robot(self):
+        if self.show_robot:
+            self.scene.poly("robot", [(12, 0), (-8, -8), (-4, 0), (-8, 8)],
+                            self._sx(self.x), self._sy(self.y), rot=-self._turned,
+                            fill=BLUE, stroke="white", stroke_width=1.5)
+
+    def forward(self, distance):
+        steps = max(1, math.ceil(abs(distance) / self.speed))
+        dx = distance * math.cos(math.radians(self.heading)) / steps
+        dy = distance * math.sin(math.radians(self.heading)) / steps
+        for _ in range(steps):
+            x0, y0 = self.x, self.y
+            self.x, self.y = self.x + dx, self.y + dy
+            if self.pen:
+                self.scene.line(f"seg{self._n}", self._sx(x0), self._sy(y0),
+                                self._sx(self.x), self._sy(self.y), smooth=False,
+                                stroke=self.color, stroke_width=3, stroke_linecap="round")
+                self._n += 1
+            self._draw_robot()
+            self.scene.snap()
+        return self
+
+    def backward(self, distance):
+        return self.forward(-distance)
+
+    def left(self, degrees):
+        steps = max(1, math.ceil(abs(degrees) / 15))
+        for _ in range(steps):
+            self._turned += degrees / steps
+            self.heading = self._turned % 360
+            self._draw_robot()
+            self.scene.snap()
+        return self
+
+    def right(self, degrees):
+        return self.left(-degrees)
+
+    def pen_up(self):
+        self.pen = False
+        return self
+
+    def pen_down(self):
+        self.pen = True
+        return self
+
+    def pause(self, frames=10):
+        self.scene.snap(frames)
+        return self
+
+    def html(self, mode="auto"):
+        return self.scene.html(mode)
+
+    def _repr_html_(self):
+        return self.html()
+
+
+class Canvas:
+    """Frame-by-frame animation: draw shapes, call frame(), repeat.
+
+    Shapes are matched across frames by `name`, so give each moving object its
+    own name (the default for circle is "ball").
+    """
+
+    def __init__(self, width=400, height=300, *, fps=30, display_width=None, bg="#ffffff"):
+        self.width, self.height = width, height
+        self.scene = Scene(width, height, width=display_width or width, fps=fps, bg=bg)
+
+    def circle(self, x, y, r=12, *, color=BLUE, name="ball"):
+        self.scene.circle(name, x, y, r, fill=color)
+        return self
+
+    def dot(self, x, y, r=12, *, color=BLUE):
+        """A mark that stays: every call adds a new circle (unlike circle(), which moves)."""
+        self._dots = getattr(self, "_dots", 0) + 1
+        self.scene.circle(f"dot{self._dots}", x, y, r, fill=color)
+        return self
+
+    def rect(self, x, y, w, h, *, color=GREY, name=None):
+        self.scene.rect(name or f"rect{x},{y},{w},{h}", x, y, w, h, fill=color)
+        return self
+
+    def line(self, x1, y1, x2, y2, *, color=INK, width=2, name=None):
+        self.scene.line(name or f"line{x1},{y1},{x2},{y2}", x1, y1, x2, y2,
+                        stroke=color, stroke_width=width, smooth=False)
+        return self
+
+    def text(self, x, y, txt, *, name="text", size=18, color=INK):
+        self.scene.label(name, x, y, txt, size=size, fill=color)
+        return self
+
+    def frame(self, times=1):
+        self.scene.snap(times)
+        return self
+
+    def html(self, mode="auto"):
+        return self.scene.html(mode)
+
+    def _repr_html_(self):
+        return self.html()
+
+
+# --- plain-function interface: one current robot -----------------------------
+_robot: Robot | None = None
+
+
+def start(**kw) -> Robot:
+    """Begin a fresh drawing (a new robot in the middle, facing right)."""
+    global _robot
+    _robot = Robot(**{"display_width": 340, **kw})
+    return _robot
+
+
+def _cur() -> Robot:
+    return _robot or start()
+
+
+def forward(distance):
+    _cur().forward(distance)
+
+
+def backward(distance):
+    _cur().backward(distance)
+
+
+def left(degrees):
+    _cur().left(degrees)
+
+
+def right(degrees):
+    _cur().right(degrees)
+
+
+def pen_up():
+    _cur().pen_up()
+
+
+def pen_down():
+    _cur().pen_down()
+
+
+def show() -> Robot:
+    """Put `show()` on the last line of a cell to see the drawing animate."""
+    return _cur()
+
+
+# --- for building slides: run code one statement at a time ---------------------
+def trace(code: str, **robot_kw):
+    """Run robot code statement by statement. Returns (robot, steps); each step is a
+    dict with the statement's line range, the frame index after it, the robot's
+    state and the user's variables (functions shown as "ƒ recipe")."""
+    import ast
+    import types
+
+    robot = start(**robot_kw)
+    ns = {k: globals()[k] for k in __all__ if k not in ("Canvas", "Robot")}
+    hidden = set(ns) | {"__builtins__"}
+    code = code.strip("\n")
+    steps = []
+    for node in ast.parse(code).body:
+        seg = ast.get_source_segment(code, node)
+        exec(compile(ast.Module([node], []), "<slide>", "exec"), ns)
+        lines = (f"{node.lineno}" if node.lineno == node.end_lineno
+                 else f"{node.lineno}-{node.end_lineno}")
+        user = {k: ("ƒ recipe" if isinstance(v, types.FunctionType) else v)
+                for k, v in ns.items() if k not in hidden}
+        steps.append(dict(lines=lines, src=seg, frame=len(robot.scene.frames) - 1,
+                          x=round(robot.x, 1) + 0.0, y=round(robot.y, 1) + 0.0,
+                          heading=round(robot.heading) % 360, pen="down" if robot.pen else "up",
+                          vars=user))
+    return robot, steps

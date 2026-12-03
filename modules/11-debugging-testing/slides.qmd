@@ -8,11 +8,9 @@ subtitle: "Part A — Foundations"
 from memviz import Group, Step, TraceTable, flat, slides
 ```
 
-## The rebuild error dialog
+## When code breaks
 
-::: {.analogy}
-When a rebuild fails, SolidWorks flags the **feature** that broke and tells you **why** ("the sketch is open", "zero-thickness geometry"). You don't panic: you go to that feature and read the message. A program's error report, the **traceback**, works the same way.
-:::
+When a program crashes, it tells you **where** it broke and **why**. That error report, the **traceback**, is the most useful thing on your screen. Don't panic: go to that line and read the message.
 
 Two kinds of bugs:
 
@@ -159,7 +157,7 @@ Run `pytest` and every function named `test_…` runs. A green result means all 
 - **Edge cases**: zero, one item, an empty list, the largest size, the exact limit value.
 - **Bugs you've fixed**: write a test that fails *before* the fix, so the bug can't come back.
 
-::: {.analogy}
+::: {.keyidea}
 This matters even more when an **AI assistant** writes the code. You can't review every line it generates, but you can make it pass *your* tests. Tests are how you stay in charge of code you didn't write.
 :::
 

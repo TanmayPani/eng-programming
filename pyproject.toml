@@ -1,7 +1,7 @@
 [project]
 name = "eng-programming"
 version = "0.1.0"
-description = "Programming fundamentals for CAD engineers — Quarto/reveal.js course"
+description = "Programming foundations for engineers — Quarto/reveal.js course"
 requires-python = ">=3.12,<3.14"
 dependencies = [
     "jupyter>=1.1",

@@ -23,11 +23,9 @@ def mass(node):
 TREE = CallTree.trace(mass, assy, label=lambda n: f"mass({n['name']})")
 ```
 
-## An assembly is made of assemblies
+## A tree made of trees
 
-::: {.analogy}
-Open the FeatureManager tree of a top-level assembly: it contains **parts** and **sub-assemblies**, and each sub-assembly contains parts and sub-assemblies of its own. The structure is defined *in terms of itself*. That is **recursion**.
-:::
+A product breaks down into **parts** and **groups of parts**, and each group breaks down into parts and groups of its own. The structure is defined *in terms of itself*. That is **recursion**.
 
 ```{python}
 #| output: asis
@@ -132,12 +130,11 @@ print(slides("Rolling up an assembly", CODE, "python", [
 ## Where you'll meet recursive data
 
 - **Assemblies and BOMs**: roll up mass, cost, part counts.
-- **Feature trees and sketches**: features depend on features.
 - **File folders**: folders inside folders.
 - **JSON / XML / STEP files**: nested records. Most CAD exchange data is tree-shaped.
 - **Spatial searches**: octrees and bounding-volume trees, used in meshing and collision checks.
 
-::: {.analogy}
+::: {.keyidea}
 If the data contains *smaller versions of itself*, the code that processes it probably calls itself.
 :::
 
@@ -198,7 +195,7 @@ def mass(node):
 print(round(mass(assy), 3))
 
 # Modify 1: write count_parts(node) that returns 4 for this assembly.
-# Modify 2: add a "Gearbox" sub-assembly with two parts inside Frame.
+# Modify 2: add a "Gearbox" group with two parts inside Frame.
 #           Do your functions still work unchanged?
 ```
 
@@ -224,4 +221,4 @@ Hint: print `"  " * depth + node["name"]`, then recurse with `depth + 1`. The ex
 - A recursive function calls **itself** on a smaller piece of the problem.
 - It always needs a **base case**, and each call must move toward it.
 - Each call gets its own **frame**, so the call stack holds all the work that's still unfinished.
-- Recursion is the natural fit for **tree-shaped data**: assemblies, feature trees, folders, files.
+- Recursion is the natural fit for **tree-shaped data**: assemblies, folders, nested files.

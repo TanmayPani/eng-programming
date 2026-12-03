@@ -24,11 +24,9 @@ def bs(lo, hi, mid=None, note_hl=()):
                  arr(hl={mid} if mid is not None else (), width=560, cell_w=48))
 ```
 
-## Why does this model rebuild so slowly?
+## Why is this program so slow?
 
-::: {.analogy}
-Ten fillets rebuild instantly. A pattern of 10,000 instances, each one checked against every other for interference, does not. Rebuild time depends on **how the work grows** as the model grows, not just on how big the model is.
-:::
+Checking 10 parts against each other for interference is instant. Checking 10,000 parts, each against every other, is not. Run time depends on **how the work grows** as the input grows, not just on how big the input is.
 
 The question for every algorithm: **if the input doubles, what happens to the run time?**
 
@@ -134,8 +132,8 @@ def fib(n):
 - `fib(30)` makes about **2.7 million** calls, because `fib(28)` is computed twice, `fib(27)` three times, and so on. It's **O(2ⁿ)**-ish.
 - The fix is to **remember** answers you've already computed (*memoisation*), or to loop upward from 0. That brings it down to O(n).
 
-::: {.analogy}
-Like rebuilding the same sub-assembly from scratch every time it's referenced, instead of using the one that's already built.
+::: {.keyidea}
+It's like recalculating the same subtotal from scratch every time you need it, instead of writing it down once.
 :::
 
 ## Measure, don't guess
@@ -173,22 +171,21 @@ total = 0.0
 for x in xs:              # Python runs each step itself
     total += x * x
 
-total = (xs ** 2).sum()   # NumPy (module 13): same loop, compiled C
+total = (xs ** 2).sum()   # NumPy: same loop, compiled C
 ```
 
 - The same O(n) algorithm can be **10–100× faster** when the loop runs in compiled code instead of Python.
 - First pick the right **algorithm** (shape of growth), then the right **implementation** (constant factor).
-- Machine learning works at all because of this: huge array operations run in compiled code on GPUs.
 
 ## Make
 
-You have 50,000 part numbers from PDM and 3,000 from a supplier's quote. Write `missing_from_pdm(pdm, quote)` that returns the quote items not found in PDM.
+You have 50,000 part numbers in your database and 3,000 from a supplier's quote. Write `missing_from_db(db, quote)` that returns the quote items not found in the database.
 
 1. Write the obvious version first, then estimate its operation count.
 2. Make it fast. What changed in the Big-O?
 
 ::: {.notes}
-The naive version uses `x not in pdm` (a list) inside a loop over the quote: 3,000 × 50,000 = 1.5 × 10⁸. With `pdm_set = set(pdm)` it's 50,000 + 3,000, so O(n + m).
+The naive version uses `x not in db` (a list) inside a loop over the quote: 3,000 × 50,000 = 1.5 × 10⁸. With `db_set = set(db)` it's 50,000 + 3,000, so O(n + m).
 :::
 
 ## Takeaways
@@ -196,4 +193,4 @@ The naive version uses `x not in pdm` (a list) inside a loop over the quote: 3,0
 - Ask how the cost **grows** when the input grows. Big-O names the shape.
 - Nested loops multiply: **n²** is fine for 100 items and painful for 100,000.
 - Sorted data allows **binary search** (O(log n)), and sets and dicts give **O(1)** lookup.
-- Get the algorithm right first, then make it fast (module 13: NumPy).
+- Get the algorithm right first, then make it fast (for example with NumPy).
