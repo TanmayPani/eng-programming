@@ -1,60 +1,108 @@
 ---
 title: "06 · How a Function Call Works"
-subtitle: "Part A — Foundations"
+subtitle: "Project: a house from nested functions"
+pyodide:
+  packages: []
+  resources:
+    - ../sim.py
+    - ../../src/memviz/scene.py
 ---
 
 ```{python}
 #| include: false
-from memviz import Step, slides, stack_view as stack
+import sys
+sys.dont_write_bytecode = True   # keep __pycache__ out of the files shipped to live cells
+sys.path.insert(0, "..")
+from sim import Robot, trace
+from memviz import Row, Step, slides, stack_view as stack
 
 F = "ƒ recipe"
+```
+
+## A house from nested functions {.smaller}
+
+```{python}
+#| output: asis
+DEMO = """
+def poly(n, size):
+    for i in range(n):
+        forward(size)
+        left(360 / n)
+
+def window(x, y, s):
+    jump(x, y)
+    poly(4, s)
+
+def house(x, y, w):
+    jump(x, y)
+    poly(4, w)          # walls
+    jump(x, y + w)
+    poly(3, w)          # roof
+    window(x + w/8, y + w/2, w/4)
+    window(x + 5*w/8, y + w/2, w/4)
+
+house(-140, -125, 120)
+"""
+demo, _ = trace(DEMO, show_stack=True, width=640, height=330, origin=(230, 165),
+                stack_panel=380, display_width=720, speed=10)
+print(":::: {.columns}\n::: {.column width=\"38%\"}\n```python\n" + DEMO.strip() + "\n```\n:::\n"
+      "::: {.column width=\"62%\"}\n```{=html}\n" + demo.html() + "\n```\n\n"
+      "One call, `house(...)`, fans out into calls of `poly` and `window`, which call `poly` again. "
+      "Watch the **call stack** on the right: every call adds a frame, every return removes it.\n:::\n::::")
 ```
 
 ## Opening the black box
 
 ::: {.keyidea}
-In module 01 a function was a black box: inputs go in and one value comes out. Now we open it up and look at what happens inside during the **call**.
+In module 01 a function was a black box: inputs go in, something comes out. Now we open it up and look at what happens inside during the **call**.
 :::
 
 Three questions this module answers:
 
-1. Where do the parameters `b` and `h` *live* while the function runs?
+1. Where do the parameters `x`, `y`, `s` *live* while the function runs?
 2. Why can't a function see the variables of the code that called it?
 3. What survives after the function returns?
 
 ```{python}
 #| output: asis
 CODE = """
-def area(b, h):
-    return b * h
+def poly(n, size):
+    for i in range(n):
+        forward(size)
+        left(360 / n)
 
-def stress(F, b, h):
-    A = area(b, h)
-    return F / A
+def window(x, y, s):
+    jump(x, y)
+    poly(4, s)
 
-s = stress(12_000, 20, 10)
-print(s)
+window(-40, -40, 80)
 """
-G = {"area": F, "stress": F}
+r = Robot(width=240, height=240, display_width=240, speed=10)
+f0 = len(r.scene.frames) - 1
+r.jump(-40, -40); f1 = len(r.scene.frames) - 1
+for k in range(4):
+    r.forward(80); r.left(90)
+    if k == 0:
+        f2 = len(r.scene.frames) - 1
+f3 = len(r.scene.frames) - 1
+pic = r.scene.at
+G = {"poly": F, "window": F}
+W = {"x": -40, "y": -40, "s": 80}
 print(slides("The call stack", CODE, "python", [
-    Step("1-4", stack(("globals", G)),
+    Step("1-8", Row(pic(f0), stack(("globals", G), width=420)),
          "`def` stores two recipes. Nothing has run yet."),
-    Step("8,4", stack(("globals", G), ("stress", {"F": 12000, "b": 20, "h": 10})),
-         "A call creates a **new frame**: fresh boxes for the parameters, filled with the arguments."),
-    Step("5,1", stack(("globals", G), ("stress", {"F": 12000, "b": 20, "h": 10}),
-                      ("area", {"b": 20, "h": 10})),
-         "`stress` calls `area`, so another frame is **pushed**. There are now *two* boxes named `b`, one per frame."),
-    Step("2", stack(("globals", G), ("stress", {"F": 12000, "b": 20, "h": 10}),
-                    ("area", {"b": 20, "h": 10, "return": 200}), hl={"area.return"}),
-         "`return` hands back one value…"),
-    Step("5", stack(("globals", G), ("stress", {"F": 12000, "b": 20, "h": 10, "A": 200}),
-                    hl={"stress.A"}),
-         "…and the frame is **destroyed** (popped). Only the returned value survives."),
-    Step("6", stack(("globals", G), ("stress", {"F": 12000, "b": 20, "h": 10, "A": 200,
-                                                 "return": 60.0}), hl={"stress.return"}), ""),
-    Step("8-9", stack(("globals", {**G, "s": 60.0}), hl={"globals.s"}),
-         "Back at the top level. Prints `60.0`."),
-]))
+    Step("10,6-7", Row(pic(f1), stack(("globals", G), ("window", W), width=420)),
+         "The call creates a **new frame**: fresh boxes for `x`, `y`, `s`, filled with the arguments."),
+    Step("8,1-4", Row(pic(f2), stack(("globals", G), ("window", W), ("poly", {"n": 4, "size": 80, "i": 0}),
+                                     width=420, hl={"poly.n", "poly.size"})),
+         "`window` calls `poly`, so another frame is **pushed** onto the stack (drawn at the bottom). The loop variable `i` lives in poly's frame too."),
+    Step("2-4", Row(pic(f3), stack(("globals", G), ("window", W), ("poly", {"n": 4, "size": 80, "i": 3}),
+                                   width=420, hl={"poly.i"})), "Four sides later…"),
+    Step("8", Row(pic(f3), stack(("globals", G), ("window", W), width=420)),
+         "…`poly` returns and its frame is **destroyed** (popped): `n`, `size`, `i` are gone."),
+    Step("10", Row(pic(f3), stack(("globals", G), width=420)),
+         "`window` returns too. Only the **drawing** (a side effect) remains."),
+], code_width=40))
 ```
 
 ## Why a stack?
@@ -65,13 +113,16 @@ print(slides("The call stack", CODE, "python", [
 
 ```text
 Traceback (most recent call last):
-  File "beam.py", line 8, in <module>
-    s = stress(12_000, 20, 0)
-  File "beam.py", line 6, in stress
-    return F / A
-           ~~^~~
-ZeroDivisionError: division by zero
+  File "house.py", line 18, in <module>
+    house(-140, -125, 120)
+  File "house.py", line 15, in house
+    window(x + w/8, y + w/2, w/4)
+  File "house.py", line 8, in window
+    poly(4)
+TypeError: poly() missing 1 required positional argument: 'size'
 ```
+
+Read it bottom-up: the last line says **what** went wrong, the frames above say **how we got there**: main program → `house` → `window`, where line 8 forgot `size`.
 
 ## Scope: every frame has its own names
 
@@ -80,51 +131,49 @@ What does the last line print?
 :::
 
 ```python
-x = 10
+size = 10
 def f():
-    x = 99
-    return x
+    size = 99
+    return size
 y = f()
-print(x, y)
+print(size, y)
 ```
 
 ```{python}
 #| output: asis
 CODE = """
-x = 10
+size = 10
 def f():
-    x = 99
-    return x
+    size = 99
+    return size
 y = f()
-print(x, y)
+print(size, y)
 """
 print(slides("Scope", CODE, "python", [
-    Step("1-2", stack(("globals", {"x": 10, "f": F})), ""),
-    Step("6,3", stack(("globals", {"x": 10, "f": F}), ("f", {"x": 99}), hl={"f.x"}),
-         "Assigning inside a function creates a **new local** `x` in f's frame. The global `x` is untouched."),
-    Step("7", stack(("globals", {"x": 10, "f": F, "y": 99}), hl={"globals.y"}),
-         "Prints `10 99`. The local `x` disappeared with its frame."),
+    Step("1-2", stack(("globals", {"size": 10, "f": F})), ""),
+    Step("6,3", stack(("globals", {"size": 10, "f": F}), ("f", {"size": 99}), hl={"f.size"}),
+         "Assigning inside a function creates a **new local** `size` in f's frame. The global `size` is untouched."),
+    Step("7", stack(("globals", {"size": 10, "f": F, "y": 99}), hl={"globals.y"}),
+         "Prints `10 99`. The local `size` disappeared with its frame."),
 ]))
 ```
 
 ## A function can't see its caller's variables
 
 ```python
-def helper():
-    return F * 2          # which F?
+def roof_height():
+    return w * 0.87       # which w?
 
-def stress(F):
-    return helper()
-
-stress(100)               # NameError: name 'F' is not defined
+def house(x, y, w):
+    h = roof_height()     # NameError: name 'w' is not defined
 ```
 
-- `helper` sees only **its own frame** and the **globals**. `F` lives in *stress's* frame.
+- `roof_height` sees only **its own frame** and the **globals**. `w` lives in *house's* frame.
 - The fix is always the same: **pass what you need as parameters.**
 
 ```python
-def helper(F):
-    return F * 2
+def roof_height(w):
+    return w * 0.87
 ```
 
 ::: {.keyidea}
@@ -134,18 +183,21 @@ A function that quietly reads a global works until someone changes that global. 
 ## Arguments: positional, keyword, default
 
 ```python
-def tip_deflection(F, L, b, h, E=200_000):     # E defaults to steel (MPa)
-    I = b * h**3 / 12
-    return F * L**3 / (3 * E * I)
+def poly(n, size=50, turn="left"):      # defaults for the common case
+    for i in range(n):
+        forward(size)
+        if turn == "left":
+            left(360 / n)
+        else:
+            right(360 / n)
 
-tip_deflection(500, 300, 20, 10)                       # positional, steel
-tip_deflection(500, 300, 20, 10, E=69_000)             # aluminium
-tip_deflection(F=500, L=300, h=10, b=20)               # by name, any order
+poly(6)                          # hexagon, size 50, turning left
+poly(6, 80)                      # positional: size = 80
+poly(n=5, turn="right", size=30) # by name, any order
 ```
 
 - **Keyword arguments** make calls self-documenting. Prefer them when there are more than about 3 inputs.
 - **Defaults** are for the common case. Parameters with defaults go last.
-- To return several results, return them together and unpack: `sigma, delta = beam(…)`.
 
 ## return vs print {.smaller}
 
@@ -166,38 +218,58 @@ A + 1
 It prints `200`, then crashes with `TypeError: unsupported operand type(s) for +: 'NoneType' and 'int'`.
 
 - `print` **shows** a value to a human. `return` **hands it back** to the code.
-- A function with no `return` returns `None`, which means "nothing".
-- A **pure function** only computes from its inputs and returns a result. No printing, no file writes, no changing things outside. Pure functions are the easiest to test and reuse. Module 07 shows what happens when a function *changes* a list you passed in.
+- A function with no `return` returns `None`, which means "nothing". `poly` returns `None` too: it's called for its *side effect*, the drawing.
+- A **pure function** only computes from its inputs and returns a result: no printing, no drawing, no changing things outside. Pure functions are the easiest to test and reuse.
 
-## Investigate & modify (live) {.smaller}
+## Your turn: change the house (live) {.smaller}
+
+**Modify:** (1) draw two houses of different sizes; (2) add `door(x, y, w)` that draws a 1 : 2 rectangle, and call it from `house`. Who calls whom now?
 
 ```{pyodide}
-def second_moment(b, h):
-    return b * h**3 / 12
+from sim import *
+start(width=400, height=300)
 
-def tip_deflection(F, L, b, h, E=200_000):
-    return F * L**3 / (3 * E * second_moment(b, h))
+def poly(n, size):
+    for i in range(n):
+        forward(size)
+        left(360 / n)
 
-print(tip_deflection(500, 300, 20, 10))
-print(tip_deflection(500, 300, 20, 10, E=69_000))
+def house(x, y, w):
+    jump(x, y)
+    poly(4, w)
+    jump(x, y + w)
+    poly(3, w)
 
-# Modify 1: add bending_stress(F, L, b, h) = 6·F·L / (b·h²) for the cantilever root.
-# Modify 2: write beam(F, L, b, h, E=200_000) that returns BOTH stress and deflection,
-#           then unpack them:  sigma, delta = beam(500, 300, 20, 10)
+house(-60, -100, 120)
+show()
 ```
 
-## Make
+## Make: a street (live) {.smaller}
 
-Write `beam_report(F, L, b, h, E=200_000, sigma_allow=250, delta_max=5)` that returns a **dict** with `stress_MPa`, `deflection_mm` and `ok` (True only if both limits are met). Reuse your functions instead of copying formulas.
+Use a loop to call `house` five times, each one a little bigger and further right. Then give every house a window with a `window(x, y, s)` function that calls `poly`.
 
-```python
-beam_report(500, 300, 20, 10)
-# {'stress_MPa': 450.0, 'deflection_mm': 13.5, 'ok': False}
+```{pyodide}
+from sim import *
+start(width=400, height=300)
+
+def poly(n, size):
+    for i in range(n):
+        forward(size)
+        left(360 / n)
+
+# def house(x, y, w): ...
+# for k in range(5): ...
+
+show()
 ```
+
+::: {.notes}
+A street: `for k in range(5): house(-190 + k * 75, -100, 40 + k * 6)`. Point at the depth of the call stack during a window: main → house → window → poly. Each level has its own `x`, `y`.
+:::
 
 ## Takeaways
 
 - Each call gets a fresh **frame** on the **call stack**, which is pushed on call and popped on return.
 - Parameters and locals live in that frame. They're **private** to it and **disappear** on return.
-- Only the **returned** value survives. `print` is not `return`.
+- Only the **returned** value (and any side effects, like a drawing) survives. `print` is not `return`.
 - Pass inputs explicitly, and use keyword arguments and defaults for clarity.

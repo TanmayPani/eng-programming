@@ -27,7 +27,7 @@ except ImportError:  # in the browser: shipped as a plain file next to this pack
     sys.path.insert(0, "src/memviz")
     from scene import Scene
 
-__all__ = ["Canvas", "PALETTE", "Robot", "pixel_art", "thermostat", "backward", "forward", "left", "pen_down", "pen_up",
+__all__ = ["Canvas", "PALETTE", "Robot", "pixel_art", "thermostat", "backward", "forward", "jump", "left", "pen_down", "pen_up",
            "right", "show", "start"]
 
 BLUE, INK, GREY = "#2f6fde", "#1f2933", "#cbd2d9"
@@ -85,7 +85,8 @@ class Robot:
     """
 
     def __init__(self, width=400, height=300, *, speed=8, display_width=None,
-                 color=INK, fps=30, show_robot=True, show_travel=False):
+                 color=INK, fps=30, show_robot=True, show_travel=False, origin=None,
+                 stack_panel=None):
         self.x, self.y, self.heading = 0.0, 0.0, 0.0
         self._turned = 0.0                       # unwrapped heading, for smooth turns
         self.pen = True
@@ -94,17 +95,41 @@ class Robot:
         self.show_robot = show_robot
         self.show_travel = show_travel           # faint dotted path when the pen is up
         self._w, self._h = width, height
+        self._ox, self._oy = origin or (width / 2, height / 2)
+        self.stack = None              # list of frame labels, drawn if stack_panel is set
+        self._panel = stack_panel      # x position of the call-stack panel
+        self._shown = 0
         self.scene = Scene(width, height, width=display_width or width, fps=fps)
         self._n = 0
         self._draw_robot()
-        self.scene.snap(5)
+        self._snap(5)
 
-    # screen coordinates: origin in the middle, y up (like a maths graph)
+    # screen coordinates: origin in the middle (or `origin`), y up like a maths graph
     def _sx(self, x):
-        return self._w / 2 + x
+        return self._ox + x
 
     def _sy(self, y):
-        return self._h / 2 - y
+        return self._oy - y
+
+    def _snap(self, times=1):
+        if self._panel is not None and self.stack is not None:
+            self._draw_stack()
+        self.scene.snap(times)
+
+    def _draw_stack(self):
+        x, w, h = self._panel, self._w - self._panel - 8, 34
+        self.scene.text("stk", x, 18, "CALL STACK (newest at the bottom)", size=12, fill="#7b8794")
+        for i, lab in enumerate(self.stack):
+            active = i == len(self.stack) - 1
+            self.scene.rect(f"fr{i}", x, 32 + i * (h + 6), w, h, rx=6, smooth=False, opacity=1,
+                            fill="#f3f5f8", stroke=BLUE if active else GREY, stroke_width=2)
+            self.scene.label(f"frl{i}", x + 10, 32 + i * (h + 6) + h / 2, lab, size=15,
+                             fill=BLUE if active else INK)
+        for i in range(len(self.stack), self._shown):
+            self.scene.hide(f"fr{i}")
+            for k in [k for k in self.scene._cur if k.startswith(f"frl{i}::")]:
+                self.scene.hide(k)
+        self._shown = max(self._shown, len(self.stack))
 
     def _draw_robot(self):
         if self.show_robot:
@@ -131,7 +156,7 @@ class Robot:
                                 stroke_linecap="round")
                 self._n += 1
             self._draw_robot()
-            self.scene.snap()
+            self._snap()
         return self
 
     def backward(self, distance):
@@ -143,7 +168,16 @@ class Robot:
             self._turned += degrees / steps
             self.heading = self._turned % 360
             self._draw_robot()
-            self.scene.snap()
+            self._snap()
+        return self
+
+    def jump(self, x, y):
+        """Move straight to (x, y) without drawing, and face right again."""
+        self.x, self.y = float(x), float(y)
+        self._turned -= self.heading       # back to heading 0 by the shortest unwrap
+        self.heading = 0.0
+        self._draw_robot()
+        self._snap()
         return self
 
     def right(self, degrees):
@@ -158,7 +192,7 @@ class Robot:
         return self
 
     def pause(self, frames=10):
-        self.scene.snap(frames)
+        self._snap(frames)
         return self
 
     def html(self, mode="auto"):
@@ -265,6 +299,11 @@ def right(degrees):
     _cur().right(degrees)
 
 
+def jump(x, y):
+    """Move to (x, y) without drawing (0, 0 is the middle), facing right."""
+    _cur().jump(x, y)
+
+
 def pen_up():
     _cur().pen_up()
 
@@ -279,14 +318,34 @@ def show() -> Robot:
 
 
 # --- for building slides: run code one statement at a time ---------------------
-def trace(code: str, **robot_kw):
+def _fmt(v):
+    return f"{v:g}" if isinstance(v, float) else repr(v) if isinstance(v, str) else str(v)
+
+
+def trace(code: str, *, show_stack=False, **robot_kw):
     """Run robot code statement by statement. Returns (robot, steps); each step is a
     dict with the statement's line range, the frame index after it, the robot's
-    state and the user's variables (functions shown as "ƒ recipe")."""
+    state and the user's variables (functions shown as "ƒ recipe").
+    show_stack=True records the call stack of the slide's own functions and draws it
+    in a panel (pass stack_panel=x and a wide enough width/origin)."""
     import ast
+    import sys
     import types
 
     robot = start(**robot_kw)
+    if show_stack:
+        robot.stack = ["main program"]
+
+        def prof(frame, event, arg):
+            co = frame.f_code
+            if co.co_filename != "<slide>" or co.co_name == "<module>":
+                return
+            if event == "call":
+                args = ", ".join(_fmt(frame.f_locals[n]) for n in co.co_varnames[:co.co_argcount])
+                robot.stack.append(f"{co.co_name}({args})")
+            elif event == "return":
+                robot.stack.pop()
+        sys.setprofile(prof)
     ns = {k: globals()[k] for k in __all__ if k not in ("Canvas", "Robot")}
     hidden = set(ns) | {"__builtins__"}
     code = code.strip("\n")
@@ -302,6 +361,9 @@ def trace(code: str, **robot_kw):
                           x=round(robot.x, 1) + 0.0, y=round(robot.y, 1) + 0.0,
                           heading=round(robot.heading) % 360, pen="down" if robot.pen else "up",
                           vars=user))
+    if show_stack:
+        sys.setprofile(None)
+        robot._snap(15)
     return robot, steps
 
 
