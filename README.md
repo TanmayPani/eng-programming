@@ -20,7 +20,7 @@ Always run Quarto through `uv run` so it picks up the project venv (and `memviz`
 | Path | What |
 |---|---|
 | `index.qmd` | course map (generated from `modules/_index.json`: title + project per module) |
-| `modules/NN-slug/slides.qmd` | one reveal.js deck per module, 01–11. 01 and 04 use the project-first format; the rest are being converted |
+| `modules/NN-slug/slides.qmd` | one reveal.js deck per module, 01–11, each opening with an animated project (see `modules/_index.json`) |
 | `modules/sim.py` | student-facing helpers for live cells: pen `Robot` (`from sim import *`) and frame-by-frame `Canvas` |
 | `modules/_metadata.yml` | shared deck settings (`live-revealjs` format, theme, size) |
 | `theme.scss` | deck theme + `.keyidea` / `.predict` callouts |
@@ -87,6 +87,14 @@ the browser, so a slide's demo is produced by exactly the code shown next to it:
   statement's line range, frame index, robot state and variables, for building step-throughs (module 01).
 - `Canvas`: `c.circle(x, y)` (a moving ball), `c.dot(x, y)` (a mark that stays), `c.rect`, `c.line`,
   `c.text`, then `c.frame()`; `c` on the last line plays it (module 04).
+- `thermostat(decide)` simulates a heated room (module 03).
+- `pixel_art(name)` and `c.pixels(img)` / `c.cursor(r, c)` draw a 2D list of colour numbers (module 05).
+- `jump(x, y)`; `trace(code, show_stack=True, stack_panel=x, origin=(…))` draws a live call-stack
+  panel beside the robot (module 06).
+- `Maze(name)`: `m[r][c]` reads a cell, `m.mark(r, c, ".")` writes one and records a frame (module 08).
+- `Bars(xs, title)`: call `bars.look(i, j)` at every comparison; `shuffled(n)` (module 09).
+- `run(things)` calls `step()` on every object each frame and draws it with its own `draw(screen)`
+  or as a circle at `(x, y)` (modules 10–11).
 
 A deck whose live cells use `sim` needs this front matter (the files are also listed under
 `project: resources` in `_quarto.yml`):
@@ -100,7 +108,7 @@ pyodide:
 
 Live cells are laid out by `theme.scss`: code on the left, output in a 420px column on the right,
 and slides never scroll. Keep live-cell lines under about 52 characters and cells under about
-16 lines so they fit 1280×720.
+16 lines (18 at most, with a one-line prompt) so they fit 1280×720.
 
 In the deck's setup cell, set `sys.dont_write_bytecode = True` before `sys.path.insert(0, "..")`
 and `import sim`, so no `__pycache__` ends up in the files sent to the browser.
