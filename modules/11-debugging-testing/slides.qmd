@@ -1,42 +1,173 @@
 ---
 title: "11 · Errors, Debugging & Testing"
-subtitle: "Part A — Foundations"
+subtitle: "Project: a buggy simulation"
+pyodide:
+  packages: []
+  resources:
+    - ../sim.py
+    - ../../src/memviz/scene.py
 ---
 
 ```{python}
 #| include: false
-from memviz import Group, Step, TraceTable, flat, slides
+import sys
+sys.dont_write_bytecode = True   # keep __pycache__ out of the files shipped to live cells
+sys.path.insert(0, "..")
+from sim import Canvas
+from memviz import Group, Row, Step, TraceTable, flat, slides
+
+def bounce(update, steps, *, fps=30, display_width=300, peaks=False):
+    """Run update(y, vy) -> (y, vy) and animate the ball over a floor at y = 280."""
+    c = Canvas(300, 300, fps=fps, display_width=display_width)
+    c.rect(0, 280, 300, 20, color="#cbd2d9", name="floor")
+    y, vy, prev = 40.0, 0.0, 0.0
+    best = None
+    for t in range(steps):
+        c.circle(150, y, 10, color="#2f6fde", name="ball")
+        if peaks:
+            if prev < 0 <= vy:
+                best = 270 - y
+            if best is not None:
+                c.text(10, 22, f"last bounce peak: {best:.0f}", name="pk", size=16)
+        else:
+            c.text(10, 22, f"y = {y:g}", name="y", size=16)
+        c.frame()
+        prev = vy
+        y, vy = update(y, vy)
+    c.frame(20)
+    return c
+
+def buggy(y, vy):
+    y += vy
+    vy += 0.5
+    if y == 270:
+        vy = -vy
+    return y, vy
+
+def half_fixed(y, vy):
+    y += vy
+    vy += 0.5
+    if y > 270:
+        vy = -vy
+    return y, vy
+
+def fixed(y, vy):
+    vy += 0.5
+    y += vy
+    if y > 270:
+        y, vy = 270, -vy
+    return y, vy
 ```
 
-## When code breaks
+## A buggy simulation {.smaller}
 
-When a program crashes, it tells you **where** it broke and **why**. That error report, the **traceback**, is the most useful thing on your screen. Don't panic: go to that line and read the message.
+```{python}
+#| output: asis
+DEMO = """
+class Ball:
+    def __init__(self):
+        self.y, self.vy = 40, 0
 
-Two kinds of bugs:
+    def step(self):
+        self.y += self.vy
+        self.vy += 0.5        # gravity
+        if self.y == 270:     # floor
+            self.vy = -self.vy
+"""
+F = "`" * 3
+print(":::: {.columns}\n::: {.column width=\"55%\"}\n" + F + "python\n" + DEMO.strip() + "\n" + F + "\n:::\n"
+      "::: {.column width=\"45%\"}\n" + F + "{=html}\n" + bounce(buggy, 45).html() + "\n" + F + "\n:::\n::::")
+```
 
-1. **Crashes**: the program stops with an error. These are annoying, but easy to *find*.
-2. **Wrong answers**: it runs and gives a plausible but incorrect number. These are dangerous, and **testing** is how you catch them.
+This is module 10's ball, written slightly differently. It should bounce on the floor. It **falls straight through**. No error, no crash: just a wrong answer. Today: how to find bugs like this, how to read the errors when there *is* a crash, and how to write **tests** so the bug can never sneak back.
+
+## Two kinds of bugs
+
+1. **Crashes**: the program stops with an error report, the **traceback**. These are annoying, but easy to *find*: it tells you the line.
+2. **Wrong answers**: it runs and gives something plausible but wrong, like a ball inside the floor. These are dangerous, and **tracing** and **testing** are how you catch them.
+
+```{python}
+#| output: asis
+CODE = """
+y, vy = 40, 0
+while y < 300:
+    y += vy
+    vy += 0.5
+    if y == 270:
+        vy = -vy
+"""
+H = ["y", "vy", "y == 270?"]
+def st(vals, rows, hl=(), last=True):
+    return Group(flat(vals, hl, title="Variables", width=360),
+                 TraceTable(H, rows, hl_last=last))
+R = [[229.0, 14.0, "False"], [243.0, 14.5, "False"], [257.5, 15.0, "False"],
+     [272.5, 15.5, "False"], [288.0, 16.0, "False"]]
+print(slides("Tracing the fall", CODE, "python", [
+    Step("1", st({"y": 40, "vy": 0}, []),
+         "Hypothesis: the floor check never fires. Trace the loop near the floor to check."),
+    Step("3-6", st({"y": 243.0, "vy": 14.5}, R[:2], {"y"}),
+         "Twenty-odd passes later, the ball is close. Each pass it moves `vy` pixels, and `vy` keeps growing."),
+    Step("3-6", st({"y": 257.5, "vy": 15.0}, R[:3], {"y"}), ""),
+    Step("3-6", st({"y": 272.5, "vy": 15.5}, R[:4], {"y"}),
+         "257.5 → **272.5**: it jumped *over* 270. `y == 270` was never true."),
+    Step("3-6", st({"y": 288.0, "vy": 16.0}, R, {"y"}, last=False),
+         "Fix: ask **`y > 270`**, \"has it reached the floor?\", not \"is it exactly on it?\". Same lesson as `==` on floats in module 02."),
+], code_width=40))
+```
+
+## Fixed? Now it bounces higher every time {.smaller}
+
+```{python}
+#| output: asis
+CODE = """
+def step(self):
+    self.y += self.vy
+    self.vy += 0.5
+    if self.y > 270:
+        self.vy = -self.vy
+"""
+FIX = """
+def step(self):
+    self.vy += 0.5      # speed first
+    self.y += self.vy   # then move
+    if self.y > 270:
+        self.y = 270    # not into the floor
+        self.vy = -self.vy
+"""
+print(":::: {.columns}\n::: {.column width=\"50%\"}\n" + F + "python\n" + CODE.strip() + "\n" + F + "\n\n"
+      + F + "{=html}\n" + bounce(half_fixed, 420, fps=50, display_width=260, peaks=True).html() + "\n" + F + "\n:::\n"
+      "::: {.column width=\"50%\"}\n. . .\n\n" + F + "python\n" + FIX.strip() + "\n" + F + "\n\n"
+      + F + "{=html}\n" + bounce(fixed, 420, fps=50, display_width=260, peaks=True).html() + "\n" + F + "\n:::\n::::")
+```
+
+Left: the ball moves with the *old* speed, then speeds up, so each fall gains a little energy and the peak climbs out of the box. A real ball can't do that, which makes **"energy never grows"** a perfect test. Right, the fix: speed first, then move, and put the ball back on the floor when it bounces.
+
+::: {.notes}
+Left: the ball moves with the *old* speed, then speeds up, so every fall gains a little energy: it rises higher each bounce and leaves the box. A real ball can't gain energy, so "energy never grows" is a perfect test. Right: update the speed first, then move (semi-implicit Euler), and put the ball back on the floor when it bounces. The peak stays put.
+:::
 
 ## Reading a traceback
 
 ```text
 Traceback (most recent call last):
-  File "bom.py", line 12, in <module>
-    print(total_mass(bom))
-  File "bom.py", line 8, in total_mass
-    total += item["mass"] * item["qty"]
-             ~~~~^^^^^^^^
-KeyError: 'mass'
+  File "bounce.py", line 14, in <module>
+    run(balls)
+  File "sim.py", line 380, in run
+    t.step()
+  File "bounce.py", line 7, in step
+    self.vy += 0.5
+    ^^^^^^^
+AttributeError: 'Ball' object has no attribute 'vy'
 ```
 
 Read it **bottom-up**:
 
-1. **Last line**: *what* went wrong. `KeyError: 'mass'` means there's no key called `"mass"`.
-2. **The frame above it**: *where*, i.e. line 8 in `total_mass`, with the exact expression underlined.
+1. **Last line**: *what* went wrong. This ball has no attribute called `vy`.
+2. **The frame above it**: *where*, i.e. line 7 in `step`, with the exact expression underlined.
 3. **Further up**: *how you got there*. This is the call stack from module 06, outermost first.
 
 ::: {.small}
-The fix is probably a naming mismatch: the BOM uses `"mass_kg"` (module 05).
+The fix is probably in `__init__`: it set `self.v = 0` instead of `self.vy = 0`.
 :::
 
 ## The errors you'll see most {.smaller}
@@ -53,42 +184,12 @@ The fix is probably a naming mismatch: the BOM uses `"mass_kg"` (module 05).
 | `ValueError` | right type, bad value, e.g. `float("abc")` | |
 | `RecursionError` | no base case, or one that's never reached | 08 |
 
-## Wrong answers: trace them
-
-::: {.predict}
-`mean([3.0, 5.0, 8.0])` should be 5.333. This version returns 4.333. Where's the bug?
-:::
-
-```{python}
-#| output: asis
-CODE = """
-def mean(xs):
-    total = 0
-    for i in range(1, len(xs)):
-        total += xs[i]
-    return total / len(xs)
-
-m = mean([3.0, 5.0, 8.0])
-"""
-H = ["i", "xs[i]", "total"]
-def st(vals, rows, hl=(), last=True):
-    return Group(flat(vals, hl, title="Variables", width=420), TraceTable(H, rows, hl_last=last))
-print(slides("Tracing a wrong answer", CODE, "python", [
-    Step("2", st({"total": 0}, [], {"total"}), "Hypothesis: one of the items is being skipped or counted twice. Trace to check."),
-    Step("3-4", st({"total": 5.0, "i": 1}, [[1, 5.0, 5.0]], {"i"}),
-         "The first value of `i` is **1**, so `xs[0]` (3.0) is never added."),
-    Step("3-4", st({"total": 13.0, "i": 2}, [[1, 5.0, 5.0], [2, 8.0, 13.0]]), ""),
-    Step("5", st({"total": 13.0, "i": 2, "return": 4.333}, [[1, 5.0, 5.0], [2, 8.0, 13.0]], {"return"}, last=False),
-         "13 / 3 = 4.333. The fix is `range(len(xs))`, or better, `sum(xs) / len(xs)`."),
-], code_width=46))
-```
-
 ## A debugging method
 
 It's the scientific method, applied to code:
 
 1. **Reproduce**: get the bug to happen reliably, with the smallest input you can.
-2. **Hypothesise**: "I think `i` starts at the wrong value."
+2. **Hypothesise**: "I think the floor check never fires."
 3. **Test the hypothesis**: print the values, write a trace table, or use the debugger.
 4. **Fix one thing** and re-run. If it isn't fixed, undo the change and go back to step 2.
 
@@ -127,33 +228,33 @@ def read_thickness(text):
 - `raise` stops the program and explains what went wrong. `try` / `except` handles errors you **expect**, typically at the boundaries (files, user input).
 - **Never** write `except: pass`. It hides every bug, including the ones you haven't met yet.
 
-## Tests: hand calcs that run themselves
+## Tests: checks that run themselves {.smaller}
 
-You already verify FEA results against a hand calculation. A **test** is that check, written down once and re-run automatically after every change.
+You already check results against a hand calculation. A **test** is that check, written down once and re-run automatically after every change.
 
 ```python
-import math, pytest
-from beam import tip_deflection
+from bounce import Ball
 
-def test_known_case():                       # a hand calc
-    assert math.isclose(tip_deflection(F=500, L=300, b=20, h=10), 13.5)
+def test_never_below_floor():           # a rule that must always hold
+    b = Ball()
+    for t in range(1000):
+        b.step()
+        assert b.y <= 270, f"step {t}: y = {b.y}"
 
-def test_doubling_depth_divides_by_8():      # a physical law: δ ∝ 1/h³
-    d1 = tip_deflection(500, 300, 20, 10)
-    d2 = tip_deflection(500, 300, 20, 20)
-    assert math.isclose(d1 / d2, 8)
-
-def test_rejects_zero_depth():               # fails until you add the check
-    with pytest.raises(ValueError):
-        tip_deflection(500, 300, 20, 0)
+def test_energy_never_grows():          # a physical law
+    b = Ball()
+    e0 = 0.5 * b.vy**2 + 0.5 * (270 - b.y)
+    for t in range(1000):
+        b.step()
+        assert 0.5 * b.vy**2 + 0.5 * (270 - b.y) <= e0 * 1.01
 ```
 
-Run `pytest` and every function named `test_…` runs. A green result means all of these still hold.
+Run `pytest` and every function named `test_…` runs. `assert` stops with an error if its condition is false. A green result means every rule still holds, and both bugs from today would have been caught **in seconds**.
 
 ## What to test
 
 - **Known answers**: a hand calc, a textbook example, a previous validated result.
-- **Laws and invariants**: scaling (δ ∝ L³), symmetry, conservation, "mass is never negative".
+- **Laws and invariants**: conservation (energy never grows), symmetry, scaling, "the ball is never inside the floor".
 - **Edge cases**: zero, one item, an empty list, the largest size, the exact limit value.
 - **Bugs you've fixed**: write a test that fails *before* the fix, so the bug can't come back.
 
@@ -161,40 +262,44 @@ Run `pytest` and every function named `test_…` runs. A green result means all 
 This matters even more when an **AI assistant** writes the code. You can't review every line it generates, but you can make it pass *your* tests. Tests are how you stay in charge of code you didn't write.
 :::
 
-## Investigate & modify: find the bugs (live) {.smaller}
+## Your turn: fix the ball (live) {.smaller}
 
-The asserts describe what *should* be true. Run the cell, read the error, and fix `bolt_circle`.
+The `assert` says what *should* be true. Run the cell, read the error, fix one thing, and run again until it passes and the ball bounces.
 
 ```{pyodide}
-import math
+from sim import run
 
-def bolt_circle(n, pcd):
-    pts = []
-    for i in range(1, n):
-        angle = 2 * math.pi * i / n
-        pts.append((pcd * math.cos(angle), pcd * math.sin(angle)))
-    return pts
+class Ball:
+    def __init__(self):
+        self.x, self.y, self.vy = 150, 40, 0
 
-pts = bolt_circle(6, 100)
-assert len(pts) == 6, f"expected 6 holes, got {len(pts)}"
-assert all(math.isclose(math.hypot(x, y), 50) for x, y in pts), "holes are not on the PCD"
-print("all checks pass:", [(round(x, 1), round(y, 1)) for x, y in pts])
+    def step(self):
+        self.y += self.vy
+        self.vy += 0.5          # gravity
+        if self.y == 270:       # floor
+            self.vy = -self.vy
+
+b = Ball()
+for t in range(500):
+    b.step()
+    assert 0 < b.y <= 280, f"step {t}: y = {b.y}"
+run([Ball()], steps=500)
 ```
 
 ::: {.notes}
-There are two bugs: `range(1, n)` skips hole 0, and it uses `pcd` (a diameter) as the radius. The first assert catches the first bug. Once that's fixed, the second assert catches the second. That's a nice demonstration of tests failing one at a time.
+Two bugs, caught one at a time. First: `==` → `>` (the assert fails at step 31, y = 288). Then the ball gains energy and leaves the top (a few hundred steps later the assert fails with y < 0): swap lines 8 and 9. Optional: clamp `self.y = 270` on the bounce, then tighten the assert to `<= 270`.
 :::
 
-## Make
+## Make: an energy test
 
-Write three tests for your `beam_report()` from module 06:
+Energy per unit mass is `0.5 * vy**2 + 0.5 * (270 - y)`: speed, plus height above the floor (gravity is 0.5 per step²).
 
-1. A **known answer**: `beam_report(500, 300, 20, 10)` gives stress 450 MPa and deflection 13.5 mm.
-2. A **law**: doubling `F` doubles both the stress and the deflection.
-3. An **edge case**: a beam exactly at the deflection limit. Decide whether it's `ok`, and make the test state your decision.
+1. Write `energy(b)` and an assert, inside the loop, that energy never grows by more than 1 %.
+2. Run it against the **buggy** order of the two update lines. Does it fail? Against the fixed order?
+3. Add a **damping** factor (`self.vy = -0.8 * self.vy`). Which test still makes sense, and which needs changing?
 
 ::: {.notes}
-Point out that test 3 forces a *specification* decision (≤ vs <) that the code had left implicit. Tests document intent.
+3: "never below the floor" still holds; "energy never grows" still holds (it now shrinks). A test "energy stays constant" would now fail: tests encode the specification, so when the spec changes, the tests change with it.
 :::
 
 ## Takeaways
@@ -202,4 +307,4 @@ Point out that test 3 forces a *specification* decision (≤ vs <) that the code
 - Read tracebacks **bottom-up**: what went wrong, where, then how you got there.
 - For wrong answers, **trace** the code (a table, print statements, the debugger), and change one thing at a time.
 - **Raise** clear errors for bad input. Don't hide errors.
-- **Tests** are hand calcs that run themselves. Test known answers, laws and edge cases, and test *especially* code an AI wrote.
+- **Tests** are checks that run themselves. Test known answers, laws (like energy) and edge cases, and test *especially* code an AI wrote.
