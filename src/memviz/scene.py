@@ -246,6 +246,9 @@ class Scene:
             shape0 = frames[0].get(sid)
             extra = "" if shape0 is not None else "opacity:0;"
             body.append(self._svg_shape(sid, shape0 or first, cls=name, style_extra=extra))
+        # inside a fragment that isn't shown yet: hold the first frame, so the animation
+        # starts when the fragment appears rather than when the slide was entered
+        css.append(f".reveal section.present .fragment:not(.visible) #{self.uid} *{{animation:none}}")
         return self._wrap("".join(body), "".join(css), cls="mv-sauto")
 
 
