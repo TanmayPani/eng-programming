@@ -27,3 +27,20 @@ $presentation-h2-font-size: 1.45em;
 .reveal .mv-step p { font-size: .8em; }
 .reveal .mv-step pre { font-size: .66em; }
 .reveal .small { font-size: .7em; }
+
+/* Live (Pyodide) cells: code on the left, its output on the right, never below.
+   quarto-live marks every slide with a live cell as scrollable; a slideshow never scrolls. */
+.reveal .slides section.slide.scrollable { overflow-y: hidden !important; }
+.reveal .exercise-cell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  column-gap: 24px;
+  align-items: start;
+}
+.reveal .exercise-cell > * { grid-column: 1; grid-row: 1; min-width: 0; }
+.reveal .exercise-cell > :has(.cell-output-container) { grid-column: 2; }
+.reveal .exercise-cell .exercise-editor { margin-top: 0 !important; margin-bottom: 0 !important; }
+.reveal .exercise-cell .cell-output-container { margin: 0; }
+.reveal .exercise-cell .cell-output-container .mv-scene { margin: 0; }
+.reveal .exercise-cell .cell-output-container svg { max-width: 100%; height: auto; }
+.reveal .exercise-cell .cell-output-container pre { white-space: pre-wrap; }

@@ -329,7 +329,7 @@ An equilateral triangle: `triangle` calls `turn_angle(3)`, which returns `120.0`
 
 ## Your turn: a hexagon (live) {.smaller}
 
-Write `hexagon(size)` using `turn_angle`, then draw two hexagons of different sizes.
+Write `hexagon(size)` using `turn_angle`, then draw two hexagons of different sizes. Notice how tedious "six times" is to type: module 04 (loops) fixes that.
 
 ```{pyodide}
 from sim import *
@@ -346,7 +346,6 @@ def hexagon(size):
 hexagon(80)
 hexagon(40)
 show()
-# Notice how tedious "six times" is to type. Module 04 (loops) fixes that.
 ```
 
 ## Make: a star

@@ -98,6 +98,10 @@ pyodide:
     - ../../src/memviz/scene.py
 ```
 
+Live cells are laid out by `theme.scss`: code on the left, output in a 420px column on the right,
+and slides never scroll. Keep live-cell lines under about 52 characters and cells under about
+16 lines so they fit 1280×720.
+
 In the deck's setup cell, set `sys.dont_write_bytecode = True` before `sys.path.insert(0, "..")`
 and `import sim`, so no `__pycache__` ends up in the files sent to the browser.
 
