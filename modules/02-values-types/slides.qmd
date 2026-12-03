@@ -1,33 +1,174 @@
 ---
 title: "02 · Values, Types & Variables"
-subtitle: "Part A — Foundations"
+subtitle: "Project: the clock that drifted"
 ---
 
 ```{python}
 #| include: false
-from memviz import Diagram, Step, flat, slides
+from memviz import Diagram, Row, Scene, Step, flat, slides
 
-def mem(**vals):
-    hl = vals.pop("_hl", ())
-    return flat(vals, hl)
+TENTH = 0.0999999046          # 0.1 s as the Patriot's 24-bit register held it
+SCUD = 1676                   # m/s
+RED, BLUE, INK, MUTED = "#d64545", "#2f6fde", "#1f2933", "#7b8794"
 
-def bits(label, cells, hl=(), places=()):
-    d = Diagram(stack_title="", heap_title="", width=760)
-    d.heap, d.stack_w = True, -110  # heap-only view
-    d.obj("b", cells, label=label, highlight=hl, index_labels=list(places))
+def drift_at(hours):
+    ticks = hours * 3600 * 10
+    return ticks / 10 - ticks * TENTH
+
+def radar(hours_list, width=520, w=520, h=230, labels=True, scale=0.3):
+    """Top: clock read-outs. Bottom: the missile (red) and the range gate (blue box)
+    where the computer *expects* it. The gate drifts with the clock error."""
+    s = Scene(w, h, width=width, fps=12, hold=3)
+    cx = w * 0.42                             # scale: px per metre of miss distance
+    s.line("axis", 20, 165, w - 20, 165, stroke="#cbd2d9", stroke_width=2)
+    if labels:
+        s.text("axlab", w - 20, 195, "range →", size=15, anchor="end", fill=MUTED)
+    s.circle("scud", cx, 165, 9, fill=RED)
+    s.text("scudlab", cx, 140, "missile", size=15, anchor="middle", fill=RED)
+    for hrs in hours_list:
+        d = drift_at(hrs)
+        gx = cx + d * SCUD * scale
+        s.rect("gate", gx - 32, 120, 64, 90, rx=6, fill="none", stroke=BLUE, stroke_width=3)
+        if labels:
+            s.label("hrs", 20, 28, f"running for {hrs:3d} h", size=20)
+            s.label("drift", 20, 58, f"clock error {d:.3f} s  →  gate off by {d * SCUD:.0f} m", size=20,
+                    fill=RED if d * SCUD > 32 / scale else INK)
+        s.snap()
+    return s
+
+def typed(*rows, hl=(), width=470):
+    """Memory with each box's type shown beside it."""
+    d = Diagram(heap=False, stack_title="Memory", width=width, row_h=50)
+    f = d.frame("memory")
+    for name, val, typ in rows:
+        f.var(name, val, addr=typ, highlight=name in hl)
     return d
+```
+
+## The clock that drifted {.smaller}
+
+```{python}
+#| output: asis
+DEMO = """
+tenth = 0.0999999046  # 0.1, stored
+hours = 100
+ticks = hours * 3600 * 10
+t_true = ticks / 10
+t_clock = ticks * tenth
+drift = t_true - t_clock  # s
+miss_m = drift * 1676  # m/s
+"""
+print(":::: {.columns}\n::: {.column width=\"42%\"}\n```python\n" + DEMO.strip() + "\n```\n:::\n"
+      "::: {.column width=\"58%\"}\n```{=html}\n" + radar(range(0, 101, 2)).html() + "\n```\n:::\n::::")
+```
+
+**Dhahran, 25 February 1991.** A Patriot air-defence battery had been running for 100 hours. It counted time in tenths of a second, but it could only store `0.1` *approximately*. The tiny error grew every tick, the system looked for the incoming missile in the wrong place, and it never fired. 28 soldiers died. This module is about what's really inside those boxes.
+
+::: {.notes}
+Source: US GAO report IMTEC-92-26 (1992). The 24-bit register chopped 0.1 to 0.0999999046…, an error of about 9.5 × 10⁻⁸ s per tick; after 100 hours, about 0.34 s. The GAO computed a range-gate shift of 687 m using the system's own geometry; drift × speed gives about 575 m. Either way, the missile fell outside the gate.
+:::
+
+```{python}
+#| output: asis
+CODE = """
+tenth = 0.0999999046
+hours = 100
+ticks = hours * 3600 * 10
+t_true = ticks / 10
+t_clock = ticks * tenth
+drift = t_true - t_clock
+"""
+ticks = 100 * 3600 * 10
+t_clock = ticks * TENTH
+drift = ticks / 10 - t_clock
+R = [("tenth", "0.0999999", "float"), ("hours", 100, "int"), ("ticks", "3600000", "int"),
+     ("t_true", "360000.0", "float"), ("t_clock", f"{t_clock:.2f}", "float"), ("drift", f"{drift:.4f}", "float")]
+start, end = (radar([hh], width=300, w=300, h=230, labels=False, scale=0.15) for hh in (0, 100))
+notes = [
+    "A number with a decimal point is a **float**: a measurement. It's stored *approximately*.",
+    "A whole number is an **int**: a count. Ints are **exact**.",
+    "int × int stays an int: 3,600,000 tenths of a second, exactly.",
+    "`/` always gives a float, even when it divides evenly.",
+    "Same ticks, multiplied by the *approximate* tenth: a little short.",
+    "Over a third of a second. At 1,676 m/s that's **575 m**: the gate is looking at empty sky.",
+]
+steps = []
+for i, n in enumerate(notes):
+    scene = end if i == len(notes) - 1 else start
+    steps.append(Step(str(i + 1), Row(scene.at(0), typed(*R[:i + 1], hl={R[i][0]})), n))
+print(slides("Every box has a type", CODE, "python", steps, code_width=38))
 ```
 
 ## Every value has a type
 
-A count of holes can't be `3.5`, and a part number isn't something you multiply. Programs make that explicit: every value has a **type**, and the type decides what you can do with it.
+A count of ticks can't be `3.5`, and a part number isn't something you multiply. Programs make that explicit: every value has a **type**, and the type decides what you can do with it.
 
 | Type | Example | What it's for |
 |---|---|---|
-| `int` | `4`, `-12`, `1_000_000` | counts, indices, IDs |
-| `float` | `25.4`, `2.1e5`, `0.1` | measurements, anything continuous |
+| `int` | `4`, `-12`, `3_600_000` | counts, indices, IDs: **exact** |
+| `float` | `25.4`, `2.1e5`, `0.1` | measurements, anything continuous: **approximate** |
 | `bool` | `True`, `False` | yes/no, pass/fail, on/off |
-| `str` | `"6061-T6"`, `'M8'` | names, materials, part numbers |
+| `str` | `"6061-T6"`, `'M8'` | names, materials, part numbers: **text** |
+
+## Why can't the computer store 0.1? {.smaller}
+
+A box holds **bits**. A fraction in binary is a sum of halves, quarters, eighths, … and **0.1 never comes out exactly**: its binary digits repeat forever, just as ⅓ = 0.333… does in decimal.
+
+```{python}
+#| output: asis
+def bits(label, cells, hl=(), places=()):
+    d = Diagram(stack_title="", heap_title="", width=1100, cell_w=40)
+    d.heap, d.stack_w = True, -110  # heap-only view
+    d.obj("b", cells, label=label, highlight=hl, index_labels=list(places))
+    return d
+
+b = "000110011001100110011001"
+print("```{=html}\n" + bits("0.1 in binary, first 24 digits after the point", list(b),
+           hl={i for g in (1, 9, 17) for i in range(g, g + 4)}, places=[]).html() + "\n```")
+```
+
+The pattern `0011` (shaded every other time) repeats forever. The Patriot kept 24 bits and **chopped the rest**, so its "0.1" was 0.0999999046. A Python `float` keeps 52 bits: far better, still not exact.
+
+- 8 bits = 1 **byte**. A Python `int` grows as needed, so it's always exact; in C++ an `int` is usually 4 bytes and can **overflow**.
+- A `float` is 8 bytes: **sign · exponent · mantissa**, i.e. scientific notation in base 2, with about 16 significant digits.
+
+## Floats are approximations
+
+::: {.predict}
+True or False?
+:::
+
+```python
+0.1 + 0.2 == 0.3
+```
+
+. . .
+
+```python
+>>> 0.1 + 0.2
+0.30000000000000004
+>>> 0.1 + 0.2 == 0.3
+False
+```
+
+Every float carries a tiny error, and errors **accumulate**: adding `0.1` once per tick for 100 hours in Python is off by about 12 µs. Small, but not zero.
+
+::: {.keyidea}
+You already know how to handle this: **tolerances**. Never ask whether two floats are *equal*; ask whether they're *within tolerance*.
+:::
+
+## Compare floats with a tolerance
+
+```python
+import math
+
+math.isclose(0.1 + 0.2, 0.3)                # True (rel. tol 1e-9)
+math.isclose(25.400, 25.4004, abs_tol=1e-3)  # True (1 µm, in mm)
+abs(measured - nominal) <= 0.05             # same idea, by hand
+```
+
+- `==` on floats is almost always a bug.
+- For counts, use `int`, which is exact. The Patriot's *tick count* was fine; converting it to seconds with an approximate 0.1 was the bug.
 
 ## The type decides what an operation means
 
@@ -66,77 +207,16 @@ total = a + b
 total_mm = int(a) + int(b)
 """
 print(slides("The CSV bug", CODE, "python", [
-    Step("1-2", mem(a="'120'", b="'40'"),
+    Step("1-2", typed(("a", "'120'", "str"), ("b", "'40'", "str"), width=420),
          "The quotes in the boxes mean these are **text**, not numbers."),
-    Step("3", mem(a="'120'", b="'40'", total="'12040'", _hl={"total"}),
+    Step("3", typed(("a", "'120'", "str"), ("b", "'40'", "str"), ("total", "'12040'", "str"),
+                    hl={"total"}, width=420),
          "No error at all. It *silently* joins the text. That's worse than a crash."),
-    Step("4", mem(a="'120'", b="'40'", total="'12040'", total_mm=160, _hl={"total_mm"}),
+    Step("4", typed(("a", "'120'", "str"), ("b", "'40'", "str"), ("total", "'12040'", "str"),
+                    ("total_mm", 160, "int"), hl={"total_mm"}, width=420),
          "Convert at the boundary with `int()`, `float()` or `str()`, then compute."),
 ]))
 ```
-
-## What's actually in the box: bits {.smaller}
-
-```{python}
-#| output: asis
-print("```{=html}\n" + bits("int8: 13 = 8 + 4 + 1", list("00001101"), hl={4, 5, 7},
-                              places=[128, 64, 32, 16, 8, 4, 2, 1]).html() + "\n```")
-```
-
-- Every box is a row of **bits**. 8 bits = 1 **byte**. A Python `int` grows as needed; in C++ an `int` is usually 4 bytes.
-- A `float` is 8 bytes (64 bits) split into **sign · exponent · mantissa**, which is scientific notation in base 2:
-
-```{python}
-#| output: asis
-print("```{=html}\n" + bits("float64", ["sign: 1 bit", "exponent: 11 bits", "mantissa: 52 bits"]).html() + "\n```")
-```
-
-::: {.notes}
-Keep this to one slide. The point is only that a float has *finite* precision (52 bits of mantissa ≈ 15–16 significant digits), which sets up the next slide.
-:::
-
-## Floats are approximations
-
-::: {.predict}
-True or False?
-:::
-
-```python
-0.1 + 0.2 == 0.3
-```
-
-. . .
-
-```python
->>> 0.1 + 0.2
-0.30000000000000004
->>> 0.1 + 0.2 == 0.3
-False
-```
-
-`0.1` has no exact binary form, just as ⅓ has no exact decimal form. Every float carries a tiny error.
-
-::: {.keyidea}
-You already know how to handle this: **tolerances**. Never ask whether two floats are *equal*; ask whether they're *within tolerance*.
-:::
-
-## Compare floats with a tolerance
-
-```python
-import math
-
-math.isclose(0.1 + 0.2, 0.3)                # True (rel. tol 1e-9)
-math.isclose(25.400, 25.4004, abs_tol=1e-3)  # True (1 µm, in mm)
-abs(measured - nominal) <= 0.05             # same idea, by hand
-```
-
-- `==` on floats is almost always a bug.
-- Errors **accumulate**: adding `0.1` ten thousand times does not give exactly `1000.0`.
-- For counts, use `int`, which is exact.
-
-::: {.notes}
-If a student tries `sum(0.1 for _ in range(10_000))` they'll get exactly `1000.0`: Python 3.12+ `sum()` uses compensated summation. A plain `+=` loop gives `1000.0000000001588`. That's a good moment to note that library functions often handle numerics better than hand-written loops.
-:::
 
 ## Arithmetic operators
 
@@ -158,7 +238,7 @@ Predict each result.
 | `2 ** 10` | `1024` | power |
 | `-7 // 2` | `-4` | floors **toward −∞**, not toward zero. Surprise! |
 
-Precedence works as in maths: `**` first, then `* / // %`, then `+ -`. Use parentheses whenever you're unsure.
+Use parentheses whenever you're unsure of the order.
 
 ## Units are not types
 
@@ -168,42 +248,48 @@ force = 4.45     # N? lbf? kN?
 
 The computer has no idea. In 1999 NASA lost the **Mars Climate Orbiter** because one team's software produced lbf·s and another's expected N·s.
 
-- **Put units in names**: `force_N`, `length_mm`, `E_MPa`.
+- **Put units in names**: `force_N`, `length_mm`, `drift_s`.
 - **Pick one unit system** per program (mm–N–MPa works nicely), and convert only at the edges.
-- Libraries such as `pint` attach real units to numbers. That's worth knowing for later.
 
-## Investigate & modify (live) {.smaller}
+## Your turn: the drift (live) {.smaller}
+
+**Modify:** (1) after how many hours of running is the miss more than 100 m? (2) Set `hours = "100"`, as if typed into a form. Predict what happens, run it, then fix it with `int()`.
 
 ```{pyodide}
-import math
-total = 0.0
-for _ in range(10_000):
-    total += 0.1
-print(total, total == 1000.0, math.isclose(total, 1000.0))
-
-length_in = "2.5"          # from a spreadsheet
-# Modify: convert length_in to millimetres as a float (1 in = 25.4 mm)
-length_mm = ...
-print(length_mm)
-```
-
-## Make
-
-Write `is_within_tol(measured, nominal, tol)` that returns `True` if a measured dimension is within ± `tol` of nominal. Test it with:
-
-```python
-is_within_tol(25.43, 25.40, 0.05)   # True
-is_within_tol(25.46, 25.40, 0.05)   # False
-is_within_tol(0.1 + 0.2, 0.3, 1e-9) # True
+tenth = 0.0999999046   # 0.1, chopped to 24 bits
+hours = 100
+ticks = hours * 3600 * 10
+drift_s = ticks / 10 - ticks * tenth
+miss_m = drift_s * 1676
+print("drift:", drift_s, "s")
+print("miss: ", miss_m, "m")
+print(type(hours), type(drift_s))
 ```
 
 ::: {.notes}
-Answer: `return abs(measured - nominal) <= tol`. Discuss with the group why `25.45` vs `25.40` with `tol=0.05` is a borderline case. Float error can push it either way, which is exactly why real specs say how the limit itself is treated.
+(1) About 17.4 h (miss ∝ hours: 575.6 m per 100 h). (2) `"100" * 36000` is a 108,000-character string, then `ticks / 10` raises TypeError: str / int. Point out that the multiplication did *not* fail: str * int is repetition. Fix: `hours = int("100")`.
+:::
+
+## Make: within tolerance? (live) {.smaller}
+
+Write `is_within_tol(measured, nominal, tol)` that returns `True` if a measured value is within ± `tol` of nominal.
+
+```{pyodide}
+def is_within_tol(measured, nominal, tol):
+    ...
+
+print(is_within_tol(25.43, 25.40, 0.05))     # True
+print(is_within_tol(25.46, 25.40, 0.05))     # False
+print(is_within_tol(0.1 + 0.2, 0.3, 1e-9))   # True
+```
+
+::: {.notes}
+Answer: `return abs(measured - nominal) <= tol`. Discuss why `25.45` vs `25.40` with `tol=0.05` is a borderline case: float error can push it either way, which is exactly why real specs say how the limit itself is treated.
 :::
 
 ## Takeaways
 
 - Every value has a **type** (`int`, `float`, `bool`, `str`), and the type decides what operations mean.
-- Data from files arrives as **text**. Convert it once, at the boundary.
-- **Floats are approximations**. Compare them with a tolerance, never with `==`.
+- **ints are exact; floats are approximations.** Small float errors accumulate; compare with a tolerance, never `==`.
+- Data from files and forms arrives as **text**. Convert it once, at the boundary.
 - The computer doesn't track **units**, so put them in your names.
