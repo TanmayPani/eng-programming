@@ -27,10 +27,54 @@ except ImportError:  # in the browser: shipped as a plain file next to this pack
     sys.path.insert(0, "src/memviz")
     from scene import Scene
 
-__all__ = ["Canvas", "Robot", "thermostat", "backward", "forward", "left", "pen_down", "pen_up",
+__all__ = ["Canvas", "PALETTE", "Robot", "pixel_art", "thermostat", "backward", "forward", "left", "pen_down", "pen_up",
            "right", "show", "start"]
 
 BLUE, INK, GREY = "#2f6fde", "#1f2933", "#cbd2d9"
+
+# colour numbers used by Canvas.pixels: 0 white, 1 ink, 2 blue, 3 red, 4 yellow, 5 green,
+# 6 grey, 7 purple
+PALETTE = ["#ffffff", "#1f2933", "#2f6fde", "#d64545", "#f0b429", "#2e8b57", "#cbd2d9", "#8e44ad"]
+
+_ART = {
+    "rocket": """
+        ....11....
+        ...1221...
+        ..122221..
+        ..124421..
+        ..124421..
+        ..122221..
+        .11222211.
+        1.122221.1
+        ...3443...
+        ....33....""",
+    "heart": """
+        .11...11.
+        1331.1331
+        133313331
+        133333331
+        .1333331.
+        ..13331..
+        ...131...
+        ....1....""",
+    "tree": """
+        ....5....
+        ...555...
+        ..55555..
+        ...555...
+        ..55555..
+        .5555555.
+        555555555
+        ....1....
+        ....1....""",
+}
+
+
+def pixel_art(name):
+    """A small picture as a list of rows; each row is a list of colour numbers.
+    Names: "rocket", "heart", "tree"."""
+    rows = [r.strip() for r in _ART[name].strip().splitlines()]
+    return [[0 if ch == "." else int(ch) for ch in r] for r in rows]
 
 
 class Robot:
@@ -157,6 +201,26 @@ class Canvas:
     def text(self, x, y, txt, *, name="text", size=18, color=INK, anchor="start"):
         """anchor: "start" (x is the left edge), "middle" or "end" (x is the right edge)."""
         self.scene.label(name, x, y, txt, size=size, fill=color, anchor=anchor)
+        return self
+
+    def pixels(self, img, *, palette=None, x=0, y=0, cell=None, name="img"):
+        """Draw a 2D list of colour numbers as squares (see PALETTE)."""
+        pal = palette or PALETTE
+        rows, cols = len(img), max(len(r) for r in img)
+        cell = cell or min((self.width - x) / cols, (self.height - y) / rows)
+        self._grid = (x, y, cell)
+        for r, row in enumerate(img):
+            for c, v in enumerate(row):
+                colour = pal[v] if isinstance(v, int) and 0 <= v < len(pal) else v
+                self.scene.rect(f"{name}-{r}-{c}", x + c * cell, y + r * cell, cell - 1, cell - 1,
+                                fill=colour, smooth=False)
+        return self
+
+    def cursor(self, r, c, *, color="#f0b429", name="cursor"):
+        """Outline one pixel of the last pixels() grid, e.g. the one a loop is visiting."""
+        x, y, cell = getattr(self, "_grid", (0, 0, 20))
+        self.scene.rect(name, x + c * cell - 2, y + r * cell - 2, cell + 3, cell + 3, rx=3,
+                        fill="none", stroke=color, stroke_width=4, smooth=False)
         return self
 
     def frame(self, times=1):

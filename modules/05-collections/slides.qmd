@@ -1,11 +1,20 @@
 ---
 title: "05 · Arrays & Collections"
-subtitle: "Part A — Foundations"
+subtitle: "Project: pixel art"
+pyodide:
+  packages: []
+  resources:
+    - ../sim.py
+    - ../../src/memviz/scene.py
 ---
 
 ```{python}
 #| include: false
-from memviz import Diagram, Ref, Step, slides
+import sys
+sys.dont_write_bytecode = True   # keep __pycache__ out of the files shipped to live cells
+sys.path.insert(0, "..")
+from sim import Canvas, pixel_art
+from memviz import Diagram, Ref, Row, Step, slides
 
 def heap_only(*objs, width=760, cell_w=80):
     """Objects without a stack column. objs = (id, cells, kwargs) tuples."""
@@ -17,28 +26,90 @@ def heap_only(*objs, width=760, cell_w=80):
 
 def raw(d):
     return "```{=html}\n" + d.html() + "\n```"
+
+def picture(img, cur=None, size=200):
+    c = Canvas(size, size * len(img) / len(img[0]), display_width=size)
+    c.pixels(img)
+    if cur:
+        c.cursor(*cur)
+    c.frame()
+    return c.scene.at(0)
 ```
 
-## Many values, one name
+## Pixel art {.smaller}
 
-Real data comes in bulk: a hundred measurements, a table of test results. Code keeps them under one name: **arrays** (Python calls them *lists*) for ordered values, and **dictionaries** for values looked up by name.
+```{python}
+#| output: asis
+DEMO = """
+img = pixel_art("rocket")
+new = {0: 0, 1: 1, 2: 5, 3: 4, 4: 3}
 
-```python
-thickness_mm = [3.0, 5.0, 8.0, 10.0, 12.0]       # list: ordered, by position
-part = {"material": "6061-T6", "mass_kg": 0.42}  # dict: by name
+for r in range(len(img)):
+    for c in range(len(img[r])):
+        old = img[r][c]
+        img[r][c] = new[old]
+        screen.pixels(img)
+        screen.cursor(r, c)
+        screen.frame()
+"""
+screen = Canvas(300, 300, fps=24, display_width=400)
+img0 = pixel_art("rocket")
+screen.pixels(img0)
+screen.frame(12)
+exec(DEMO, {"pixel_art": pixel_art, "screen": screen})
+screen.scene.remove("cursor")
+screen.frame(12)
+print(":::: {.columns}\n::: {.column width=\"50%\"}\n```python\n" + DEMO.strip() + "\n```\n:::\n"
+      "::: {.column width=\"50%\"}\n```{=html}\n" + screen.html() + "\n```\n:::\n::::")
+```
+
+A picture is just a **grid of numbers**: one number per pixel, one list per row. The program visits every pixel, looks up its new colour in a **dictionary**, and writes it back. Photos, CT scans, FEA meshes and spreadsheets are all collections like this, only bigger.
+
+```{python}
+#| output: asis
+CODE = """
+img = [[0, 1, 1, 0],
+       [1, 0, 0, 1],
+       [1, 1, 1, 1],
+       [1, 0, 0, 1]]
+img[2][0] = 3
+row = img[3]
+n = len(img)
+"""
+A = [[0, 1, 1, 0], [1, 0, 0, 1], [1, 1, 1, 1], [1, 0, 0, 1]]
+B = [r[:] for r in A]
+B[2][0] = 3
+
+def rows_mem(img, hl_row=None, hl_cell=None):
+    objs = [(f"r{k}", r, dict(label=f"img[{k}]", pos=(0, k * 104),
+             highlight={hl_cell[1]} if hl_cell and hl_cell[0] == k else
+                       set(range(4)) if k == hl_row else ()))
+            for k, r in enumerate(img)]
+    return heap_only(*objs, width=360, cell_w=60)
+
+print(slides("An image is a list of rows", CODE, "python", [
+    Step("1-4", Row(picture(A), rows_mem(A)),
+         "A **list of lists**: `img` holds 4 rows, and each row holds 4 colour numbers (0 white, 1 ink)."),
+    Step("5", Row(picture(B, cur=(2, 0)), rows_mem(B, hl_cell=(2, 0))),
+         "`img[2]` picks **row 2** (the third), then `[0]` picks **column 0** in it. Write 3 there: red."),
+    Step("6", Row(picture(B), rows_mem(B, hl_row=3)),
+         "`img[3]` on its own is a whole row: a list of 4 numbers."),
+    Step("7", Row(picture(B), rows_mem(B)),
+         "`len(img)` is the number of **rows**: 4. `len(img[0])` would be the number of columns."),
+], code_width=38))
 ```
 
 ## An array is boxes side by side {.smaller}
 
 ```{python}
 #| output: asis
-print(raw(heap_only(("t", [3.0, 5.0, 8.0, 10.0, 12.0],
-                     dict(label="thickness_mm: 5 floats starting at 0x2000", highlight={2})))))
+print(raw(heap_only(("t", [0, 1, 3, 4, 2],
+                     dict(label="row: 5 colour numbers, starting at address 0x2000", highlight={2})))))
 ```
 
-- **Index** = position, **starting at 0**. `thickness_mm[2]` is `8.0`, the *third* item.
+- **Index** = position, **starting at 0**. `row[2]` is `3`, the *third* item.
 - The boxes are **contiguous** (next to each other in memory), so item `i` is at `start + i × 8 bytes`, and `[2]` is at `0x2010`. The CPU jumps straight there with no searching. That's why indexing is instant at any size.
-- `len(thickness_mm)` is `5`, so valid indices are `0 … 4`.
+- `len(row)` is `5`, so valid indices are `0 … 4`. In C++, `std::vector<int>` is exactly this: one block of boxes.
 
 ## Indexing and slicing {.smaller}
 
@@ -47,19 +118,19 @@ What does each expression give?
 :::
 
 ```python
-t = [3.0, 5.0, 8.0, 10.0, 12.0]
-t[0]      t[-1]      t[1:3]      t[:2]      t[5]
+row = [0, 1, 3, 4, 2]
+row[0]      row[-1]      row[1:3]      row[:2]      row[5]
 ```
 
 . . .
 
 | Expression | Result | |
 |---|---|---|
-| `t[0]` | `3.0` | the first item |
-| `t[-1]` | `12.0` | negative indices count from the end |
-| `t[1:3]` | `[5.0, 8.0]` | a **slice**: start included, **stop excluded** (like `range`) |
-| `t[:2]` | `[3.0, 5.0]` | omitted start means "from the beginning" |
-| `t[5]` | `IndexError` | there is no sixth item |
+| `row[0]` | `0` | the first item |
+| `row[-1]` | `2` | negative indices count from the end |
+| `row[1:3]` | `[1, 3]` | a **slice**: start included, **stop excluded** (like `range`) |
+| `row[:2]` | `[0, 1]` | omitted start means "from the beginning" |
+| `row[5]` | `IndexError` | there is no sixth item |
 
 ```{python}
 #| output: asis
@@ -90,128 +161,136 @@ print(slides("Building a list in a loop", CODE, "python", [
 ## Looping over a list
 
 ```python
-thickness_mm = [3.0, 5.0, 8.0]
+row = [0, 1, 3, 4, 2]
 
-for t in thickness_mm:                    # just the values
-    print(t)
+for v in row:                       # just the values
+    print(v)
 
-for i, t in enumerate(thickness_mm):      # index and value together
-    print("config", i, "thickness", t)
+for c, v in enumerate(row):         # index and value together
+    print("column", c, "colour", v)
 
-doubled = [2 * t for t in thickness_mm]   # build a new list in one line
+ink = [v != 0 for v in row]         # build a new list in one line
 ```
 
 ::: {.small}
-The last line is a **list comprehension**: a loop written as an expression. It's very common in Python, so read it as "2·t for each t in thickness_mm".
+The last line is a **list comprehension**: a loop written as an expression. Read it as "`v != 0` for each `v` in `row`": `[False, True, True, True, True]`.
 :::
 
 ```{python}
 #| output: asis
 CODE = """
-# rows: configs
-# cols: length, width, thk
-table = [
-    [10, 40, 3.0],
-    [12, 40, 3.0],
-    [12, 50, 4.0],
+img = [
+    [0, 1, 0],
+    [1, 3, 1],
+    [0, 1, 0],
 ]
-w = table[2][1]
+v = img[1][2]
 """
-rows = [[10, 40, 3.0], [12, 40, 3.0], [12, 50, 4.0]]
+rows = [[0, 1, 0], [1, 3, 1], [0, 1, 0]]
 flatcells = [v for r in rows for v in r]
 def t2d(hl_row=None, hl_flat=None):
     objs = [(f"r{k}", r, dict(label=f"row {k}", pos=(0, k * 100),
-             highlight={1} if k == hl_row else ())) for k, r in enumerate(rows)]
-    objs.append(("flat", flatcells, dict(label="the same table in memory, row after row",
+             highlight={2} if k == hl_row else ())) for k, r in enumerate(rows)]
+    objs.append(("flat", flatcells, dict(label="the same image in memory, row after row",
                  pos=(0, 330), highlight={hl_flat} if hl_flat is not None else ())))
     return heap_only(*objs, width=600, cell_w=64)
 
-print(slides("A table is rows of rows", CODE, "python", [
-    Step("3-7", t2d(), "A list of lists: each row is one record."),
-    Step("8", t2d(hl_row=2), "`table[2]` picks the row, then `[1]` picks the column: **50**."),
-    Step("8", t2d(hl_row=2, hl_flat=7),
-         "Stored **row-major**: element `[r][c]` sits at flat position `r × ncols + c` = 2 × 3 + 1 = **7**."),
+print(slides("A grid is rows of rows", CODE, "python", [
+    Step("1-5", t2d(), "Three rows of three pixels."),
+    Step("6", t2d(hl_row=1), "`img[1]` picks the row, then `[2]` picks the column: **1**."),
+    Step("6", t2d(hl_row=1, hl_flat=5),
+         "Image files and C++ arrays store it **row-major**: pixel `[r][c]` sits at flat position `r × ncols + c` = 1 × 3 + 2 = **5**."),
 ], code_width=38))
 ```
 
 ::: {.notes}
-Honest caveat for sharp students: a Python list of lists is really a list of *arrows* to separate row lists (module 07). NumPy arrays are stored truly flat like the bottom row, which is why they're fast.
+Honest caveat for sharp students: a Python list of lists is really a list of *arrows* to separate row lists (module 07). NumPy arrays and C++ 2D arrays are stored truly flat like the bottom row, which is why they're fast.
 :::
 
 ## Dictionaries: look up by name {.smaller}
 
+A list finds things by **position**. A **dict** finds them by **key**, like the colour lookup in the rocket demo.
+
 ```python
-part = {
-    "name": "bracket",
-    "material": "6061-T6",
-    "mass_kg": 0.42,
-    "qty": 4,
+colour = {
+    "white": "#ffffff",
+    "ink":   "#1f2933",
+    "red":   "#d64545",
 }
-part["mass_kg"]            # 0.42
-part["qty"] = 6            # change a value
-part["finish"] = "anodise" # add a new key
-"finish" in part           # True
+colour["red"]               # '#d64545'
+colour["blue"] = "#2f6fde"  # add a new key
+"green" in colour           # False
 ```
 
 ```{python}
 #| output: asis
-print(raw(heap_only(("p", ["'name': 'bracket'", "'material': '6061-T6'", "'mass_kg': 0.42", "'qty': 6"],
-                     dict(label="dict: key → value", highlight={2})), width=1100)))
+print(raw(heap_only(("p", ["'white': '#ffffff'", "'ink': '#1f2933'", "'red': '#d64545'", "'blue': '#2f6fde'"],
+                     dict(label="dict: key → value (no positions: you look up by key)", highlight={2},
+                          index_labels=[])), width=1100, cell_w=40)))
 ```
 
-Use a list when **position** matters, and a dict when **names** matter.
-
-## A BOM is a list of dicts
+## A list of dicts is a table
 
 ```python
-bom = [
+parts = [
     {"name": "plate",   "mass_kg": 1.20, "qty": 1},
     {"name": "bracket", "mass_kg": 0.42, "qty": 4},
     {"name": "bolt M8", "mass_kg": 0.02, "qty": 16},
 ]
 
-for item in bom:
+for item in parts:
     print(item["name"], item["mass_kg"] * item["qty"])
 ```
 
 ::: {.keyidea}
-Every row has the same keys. A list of dicts is a table, the shape almost every data file turns into.
+Every row has the same keys. A list of dicts is a table: the shape almost every data file (CSV, JSON, spreadsheet) turns into.
 :::
 
-## Investigate & modify (live) {.smaller}
+## Your turn: edit the picture (live) {.smaller}
+
+**Modify:** (1) make one window pixel (row 3, column 4) purple (colour 7), then the whole window; (2) flip it upside down with `img.reverse()`; (3) try `pixel_art("heart")` or `"tree"`.
 
 ```{pyodide}
-bom = [
-    {"name": "plate",   "mass_kg": 1.20, "qty": 1},
-    {"name": "bracket", "mass_kg": 0.42, "qty": 4},
-    {"name": "bolt M8", "mass_kg": 0.02, "qty": 16},
-]
+from sim import Canvas, pixel_art
 
-total = 0.0
-for item in bom:
-    total += item["mass_kg"] * item["qty"]
-print("assembly mass:", round(total, 3), "kg")
+img = pixel_art("rocket")
+print(len(img), "rows,", len(img[0]), "columns")
+print("row 3:", img[3])
 
-# Modify 1: add a "shaft" (0.85 kg, qty 2) to the BOM. Change data only, not the loop.
-# Modify 2: print the name of the heaviest line item (mass × qty).
-```
-
-## Make
-
-Given a table as a list of lists `[length, width, thickness]` in mm, write `volumes(table)` that returns a **list** of plate volumes, one per row.
-
-```python
-volumes([[100, 40, 3], [120, 40, 3], [120, 50, 4]])
-# → [12000, 14400, 24000]
+screen = Canvas(300, 300, display_width=400)
+screen.pixels(img)
+screen.frame()
+screen
 ```
 
 ::: {.notes}
-Two solutions are worth showing: an accumulator loop with append, and a list comprehension `[l * w * t for l, w, t in table]`. The second unpacks each row, which is a good moment to introduce tuple unpacking.
+(1) The window is at rows 3–4, columns 4–5: four assignments, or a loop over those. A sharp student will notice it's easier to loop over all pixels and use `if img[r][c] == 4`. (2) `reverse()` reverses the list of rows; each row stays the same, so the picture flips vertically.
+:::
+
+## Make: a mirror image (live) {.smaller}
+
+Mirror the picture **left ↔ right**: every row reversed. Then make a **negative**: swap 0 (white) and 1 (ink) everywhere, using a dict.
+
+```{pyodide}
+from sim import Canvas, pixel_art
+
+img = pixel_art("rocket")
+# TODO: mirror every row
+# TODO: swap = {0: 1, 1: 0, ...}; apply to every pixel
+
+screen = Canvas(300, 300, display_width=400)
+screen.pixels(img)
+screen.frame()
+screen
+```
+
+::: {.notes}
+Mirror: `for row in img: row.reverse()` (or `img = [row[::-1] for row in img]`). Negative: `swap = {0: 1, 1: 0, 2: 2, 3: 3, 4: 4}` then a nested loop `img[r][c] = swap[img[r][c]]`, exactly the demo's pattern. A missing key raises KeyError: a good moment to show `swap.get(v, v)`.
 :::
 
 ## Takeaways
 
 - A **list/array** stores values in order. Indices start at **0**, and slices exclude the stop.
 - Arrays are contiguous, so item `i` is found **instantly** by arithmetic.
-- 2D tables are rows of rows, stored **row-major**.
-- A **dict** looks values up by name. A list of dicts is a table.
+- A grid (an image, a table) is a list of rows: `img[r][c]`. In memory it's **row-major**.
+- A **dict** looks values up by key. A list of dicts is a table.
