@@ -27,7 +27,7 @@ except ImportError:  # in the browser: shipped as a plain file next to this pack
     sys.path.insert(0, "src/memviz")
     from scene import Scene
 
-__all__ = ["Bars", "Canvas", "Maze", "shuffled", "PALETTE", "Robot", "pixel_art", "thermostat", "backward", "forward", "jump", "left", "pen_down", "pen_up",
+__all__ = ["Bars", "Canvas", "Maze", "run", "shuffled", "PALETTE", "Robot", "pixel_art", "thermostat", "backward", "forward", "jump", "left", "pen_down", "pen_up",
            "right", "show", "start"]
 
 BLUE, INK, GREY = "#2f6fde", "#1f2933", "#cbd2d9"
@@ -213,8 +213,9 @@ class Canvas:
         self.width, self.height = width, height
         self.scene = Scene(width, height, width=display_width or width, fps=fps, bg=bg)
 
-    def circle(self, x, y, r=12, *, color=BLUE, name="ball"):
-        self.scene.circle(name, x, y, r, fill=color)
+    def circle(self, x, y, r=12, *, color=BLUE, name=None):
+        who = getattr(self, "_who", None)
+        self.scene.circle(name or (f"{who}-c" if who else "ball"), x, y, r, fill=color)
         return self
 
     def dot(self, x, y, r=12, *, color=BLUE):
@@ -224,7 +225,9 @@ class Canvas:
         return self
 
     def rect(self, x, y, w, h, *, color=GREY, name=None):
-        self.scene.rect(name or f"rect{x},{y},{w},{h}", x, y, w, h, fill=color)
+        who = getattr(self, "_who", None)
+        self.scene.rect(name or (f"{who}-r" if who else f"rect{x},{y},{w},{h}"), x, y, w, h,
+                        fill=color)
         return self
 
     def line(self, x1, y1, x2, y2, *, color=INK, width=2, name=None):
@@ -386,6 +389,36 @@ class Bars:
 
     def _repr_html_(self):
         return self.html()
+
+
+# --- module 10: a world of objects ----------------------------------------------
+_OBJ_COLORS = [BLUE, "#d64545", "#2e8b57", "#f0b429", "#8e44ad", "#e8710a", "#0f9d9a", INK]
+
+
+def run(things, steps=150, *, width=300, height=280, fps=30, display_width=400):
+    """Animate a list of objects. Every frame, each thing's step() is called, then each
+    is drawn: with its own draw(screen) method if it has one, otherwise as a circle at
+    (thing.x, thing.y) in thing.color. Screen y points down; the floor is at y = 280."""
+    screen = Canvas(width, height, fps=fps, display_width=display_width)
+
+    def draw():
+        for k, t in enumerate(things):
+            screen._who = f"obj{k}"
+            if hasattr(t, "draw"):
+                t.draw(screen)
+            else:
+                screen.circle(t.x, t.y, 10,
+                              color=getattr(t, "color", _OBJ_COLORS[k % len(_OBJ_COLORS)]))
+        screen._who = None
+        screen.frame()
+
+    draw()
+    for _ in range(steps):
+        for t in things:
+            t.step()
+        draw()
+    screen.frame(15)
+    return screen
 
 
 # --- plain-function interface: one current robot -----------------------------

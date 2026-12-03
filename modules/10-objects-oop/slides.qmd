@@ -1,15 +1,26 @@
 ---
 title: "10 · Composite Data, Objects & OOP"
-subtitle: "Part A — Foundations"
+subtitle: "Project: a world of objects"
+pyodide:
+  packages: []
+  resources:
+    - ../sim.py
+    - ../../src/memviz/scene.py
 ---
 
 ```{python}
 #| include: false
-from memviz import Diagram, Ref, Step, slides
+import sys
+sys.dont_write_bytecode = True   # keep __pycache__ out of the files shipped to live cells
+sys.path.insert(0, "..")
+from sim import Canvas, run
+from memviz import Diagram, Ref, Row, Step, slides
+
+COLORS = ["#2f6fde", "#d64545", "#2e8b57", "#f0b429", "#8e44ad", "#e8710a", "#0f9d9a", "#1f2933"]
 
 def objs(globals_, frame=None, instances=(), hl=()):
-    """globals_/frame vars may be Ref("P1"); instances = (id, [L, W, t])."""
-    d = Diagram(stack_title="Frames", heap_title="Objects", width=640, row_h=50, cell_w=64)
+    """globals_/frame vars may be Ref("A"); instances = (id, [x, y, vx])."""
+    d = Diagram(stack_title="Frames", heap_title="Objects", width=400, row_h=44, cell_w=46)
     g = d.frame("globals", active=frame is None)
     for k, v in globals_.items():
         g.var(k, v, highlight=f"globals.{k}" in hl)
@@ -19,28 +30,71 @@ def objs(globals_, frame=None, instances=(), hl=()):
         for k, v in vs.items():
             f.var(k, v, highlight=f"{name}.{k}" in hl)
     for oid, cells in instances:
-        d.obj(oid, cells, label="Plate", index_labels=["L", "W", "t"],
+        d.obj(oid, cells, label="Ball", index_labels=["x", "y", "vx"],
               highlight={0, 1, 2} if oid in hl else ())
     return d
+
+def pic(*balls):
+    c = Canvas(200, 240, display_width=130)
+    for k, (x, y) in enumerate(balls):
+        c.circle(x, y, 12, color=COLORS[k], name=f"b{k}")
+    c.frame()
+    return c.scene.at(0)
+
+def two_cols(code, html, left="48%", right="52%", after=""):
+    F = "`" * 3
+    return (f":::: {{.columns}}\n::: {{.column width=\"{left}\"}}\n{F}python\n{code.strip()}\n{F}\n:::\n"
+            f"::: {{.column width=\"{right}\"}}\n{F}{{=html}}\n{html}\n{F}\n\n{after}\n:::\n::::")
 ```
+
+## A world of bouncing balls {.smaller}
+
+```{python}
+#| output: asis
+DEMO = """
+class Ball:
+    def __init__(self, x, vx, color):
+        self.x, self.y = x, 30
+        self.vx, self.vy = vx, 0
+        self.color = color
+
+    def step(self):
+        self.vy += 0.5            # gravity
+        self.x += self.vx
+        self.y += self.vy
+        if self.y > 270:          # floor
+            self.vy = -0.9 * abs(self.vy)
+        if not 10 < self.x < 290: # walls
+            self.vx = -self.vx
+
+balls = [Ball(30 + 30*k, k - 4, COLORS[k])
+         for k in range(8)]
+run(balls)
+"""
+ns = {"COLORS": COLORS, "run": run}
+exec(DEMO.replace("run(balls)", "world = run(balls, display_width=400)"), ns)
+print(two_cols(DEMO, ns["world"].html()))
+```
+
+Module 04 bounced **one** ball with loose variables `y` and `v`. Eight balls would need dozens of variables kept in step. Instead, the class says once what *a* ball is: its data (`x`, `y`, `vx`, `vy`, `color`) and what it can do (`step`). Then make as many as you like.
 
 ## Template and instances
 
-A **class** is a template: it says what data every plate has and what you can ask a plate. Each **instance** (an object) is one concrete plate with its own numbers.
+A **class** is a template: it says what data every ball has and what a ball can do. Each **instance** (an object) is one concrete ball with its own numbers.
 
 | Idea | Code |
 |---|---|
-| the template | **class** `Plate` |
-| one concrete plate | **instance** `Plate(100, 40, 3)` |
-| its data | **attributes** `p.L`, `p.t` |
-| what you can ask it | **methods** `p.mass()` |
+| the template | **class** `Ball` |
+| one concrete ball | **instance** `Ball(30, -4, "red")` |
+| its data | **attributes** `b.x`, `b.vy` |
+| what it can do | **methods** `b.step()` |
 
 ## Why not just a dict?
 
 ```python
-plate = {"L": 100, "W": 40, "t": 3}
-plate["thk"]            # KeyError: a typo found only at run time
-volume(plate)           # which functions accept a plate? Unclear.
+ball = {"x": 30, "y": 30, "vx": -4, "vy": 0}
+ball["vy "] += 0.5      # KeyError: a typo found only at run time
+step(ball)              # which functions accept a ball? Unclear.
 ```
 
 - A dict has **data** but no **behaviour**, and no guarantee about which keys exist.
@@ -49,38 +103,36 @@ volume(plate)           # which functions accept a plate? Unclear.
 ```{python}
 #| output: asis
 CODE = """
-class Plate:
-    def __init__(self, L, W, t):
-        self.L = L
-        self.W = W
-        self.t = t
+class Ball:
+    def __init__(self, x, y, vx):
+        self.x = x
+        self.y = y
+        self.vx = vx
 
-    def volume(self):
-        return self.L*self.W*self.t
+    def step(self):
+        self.x += self.vx
 
-p1 = Plate(100, 40, 3)
-p2 = Plate(120, 50, 4)
-v = p1.volume()
+a = Ball(40, 80, 30)
+b = Ball(40, 170, 60)
+a.step()
 """
 C = "ƒ class"
-P1 = ("P1", [100, 40, 3]); P2 = ("P2", [120, 50, 4])
+A0 = ("A", [40, 80, 30]); A1 = ("A", [70, 80, 30]); B = ("B", [40, 170, 60])
 print(slides("Classes and instances", CODE, "python", [
-    Step("1-8", objs({"Plate": C}),
-         "`class` stores the **template**, the way `def` stored a recipe. No plate exists yet."),
-    Step("10,2-5", objs({"Plate": C}, ("__init__", {"self": Ref("P1")}), [P1], hl={"P1"}),
-         "Calling `Plate(...)` creates a new object. `__init__` fills in its attributes, and `self` is the **arrow to the new object**."),
-    Step("10", objs({"Plate": C, "p1": Ref("P1")}, None, [P1]),
-         "`p1` refers to the instance."),
-    Step("11", objs({"Plate": C, "p1": Ref("P1"), "p2": Ref("P2")}, None, [P1, P2], hl={"P2"}),
+    Step("1-8", Row(pic(), objs({"Ball": C})),
+         "`class` stores the **template**, the way `def` stored a recipe. No ball exists yet."),
+    Step("10,2-5", Row(pic((40, 80)), objs({"Ball": C}, ("__init__", {"self": Ref("A")}), [A0], hl={"A"})),
+         "Calling `Ball(...)` creates a new object. `__init__` fills in its attributes, and `self` is the **arrow to the new object**."),
+    Step("10", Row(pic((40, 80)), objs({"Ball": C, "a": Ref("A")}, None, [A0])),
+         "`a` refers to the instance."),
+    Step("11", Row(pic((40, 80), (40, 170)), objs({"Ball": C, "a": Ref("A"), "b": Ref("B")}, None, [A0, B], hl={"B"})),
          "A second instance: same template, its **own** values."),
-    Step("12,7-8", objs({"Plate": C, "p1": Ref("P1"), "p2": Ref("P2")},
-                        ("volume", {"self": Ref("P1"), "return": 12000}), [P1, P2],
-                        hl={"volume.return"}),
-         "`p1.volume()` passes `p1` in as `self`, so the method works on **that** plate."),
-    Step("12", objs({"Plate": C, "p1": Ref("P1"), "p2": Ref("P2"), "v": 12000}, None, [P1, P2],
-                    hl={"globals.v"}),
+    Step("12,7-8", Row(pic((70, 80), (40, 170)), objs({"Ball": C, "a": Ref("A"), "b": Ref("B")},
+                        ("step", {"self": Ref("A")}), [A1, B], hl={"A"})),
+         "`a.step()` passes `a` in as `self`, so the method moves **that** ball. `b` doesn't move."),
+    Step("12", Row(pic((70, 80), (40, 170)), objs({"Ball": C, "a": Ref("A"), "b": Ref("B")}, None, [A1, B])),
          "This is the module 07 memory model again: names are arrows, and objects live on the heap."),
-], code_width=46))
+], code_width=44))
 ```
 
 ## The modern shortcut: dataclasses
@@ -89,92 +141,103 @@ print(slides("Classes and instances", CODE, "python", [
 from dataclasses import dataclass
 
 @dataclass
-class Plate:
-    L: float                     # mm
-    W: float
-    t: float
-    density: float = 2.70e-6     # kg/mm³, aluminium by default
+class Ball:
+    x: float
+    y: float = 30
+    vx: float = 0
+    vy: float = 0
+    color: str = "#2f6fde"
 
-    def mass(self):
-        return self.L * self.W * self.t * self.density
-
-p = Plate(100, 40, 3)
-print(p)          # Plate(L=100, W=40, t=3, density=2.7e-06)
-p.mass()          # 0.0324
+b = Ball(100, vx=3)
+print(b)      # Ball(x=100, y=30, vx=3, vy=0, color='#2f6fde')
 ```
 
-`@dataclass` writes `__init__` (and a readable `print`) for you. Use it for any "record with behaviour".
+`@dataclass` writes `__init__` (and a readable `print`) for you from the list of attributes. Use it for any "record with behaviour", then add methods like `step` as usual.
 
 ## Encapsulation: the object guards itself
 
 ```python
 @dataclass
-class Plate:
-    L: float
-    W: float
-    t: float
+class Ball:
+    x: float
+    vx: float = 0
 
     def __post_init__(self):            # runs right after __init__
-        if min(self.L, self.W, self.t) <= 0:
-            raise ValueError(f"dimensions must be positive, got {self}")
+        if not 10 <= self.x <= 290:
+            raise ValueError(f"ball starts outside the box: {self}")
+
+    def kick(self, dvx):                # change speed through a method…
+        self.vx = max(-8, min(8, self.vx + dvx))   # …which keeps it sane
 ```
 
-- Rules about valid data live **with the data**, so every `Plate` that exists is a valid one.
-- Code outside uses `p.mass()` and doesn't need to know how mass is computed. You can change the inside without breaking the outside.
+- Rules about valid data live **with the data**, so every `Ball` that exists is a valid one.
+- Outside code calls `b.kick(3)` instead of setting `b.vx = 500`. You can change how `kick` works inside without breaking anything outside.
 - `raise` stops the program with a clear error. Module 11 covers errors in depth.
 
-## Composition: assemblies contain parts
+## Polymorphism: same call, different answers {.smaller}
 
-```python
-@dataclass
-class Bolt:
-    size: str
-    unit_mass: float
-    qty: int = 1
-    def mass(self):
-        return self.unit_mass * self.qty
+```{python}
+#| output: asis
+POLY = """
+class Block:                # doesn't move
+    def __init__(self, x, y):
+        self.x, self.y = x, y
 
-@dataclass
-class Assembly:
-    name: str
-    parts: list
-    def mass(self):
-        return sum(p.mass() for p in self.parts)
+    def step(self):
+        pass
 
-frame = Assembly("Frame", [Plate(100, 40, 3), Plate(120, 50, 4)])
-top   = Assembly("Top", [frame, Bolt("M8", 0.02, qty=8)])
-top.mass()        # 0.2572: recursion, without writing any
+    def draw(self, screen):
+        screen.rect(self.x, self.y, 60, 20)
+
+class Ball:                 # as before
+    ...
+
+run([Ball(60, 3, "red"), Block(200, 120),
+     Ball(150, -2, "blue"), Block(40, 200)])
+"""
+class Block:
+    def __init__(self, x, y):
+        self.x, self.y = x, y
+    def step(self):
+        pass
+    def draw(self, screen):
+        screen.rect(self.x, self.y, 60, 20)
+Ball = ns["Ball"]
+w = run([Ball(60, 3, COLORS[1]), Block(200, 120), Ball(150, -2, COLORS[0]), Block(40, 200)],
+        display_width=380)
+print(two_cols(POLY, w.html(), after=
+      "`run` calls `t.step()` and draws `t` for **every** thing in the list, without asking what kind of thing it is. "
+      "A `Block` answers `step()` by doing nothing, and draws itself as a rectangle."))
 ```
-
-## Polymorphism: same question, different answers
-
-- `Assembly.mass()` calls `p.mass()` on each child **without asking what kind of thing it is**. Plates, bolts and other assemblies all answer the same question their own way.
-- That's **polymorphism**, and it's why the assembly tree from module 08 needs no `if "children" in node` checks here.
-- An assembly can contain assemblies, so `mass()` calls `mass()`: the recursion is built into the structure.
 
 ::: {.keyidea}
-The caller doesn't care what kind of thing it has, only that it answers `mass()`. A shared method name like that is an agreed contact point, called an **interface**.
+The caller doesn't care what kind of thing it has, only that it answers `step()`. A shared method name like that is an agreed contact point, called an **interface**. Calling it on different kinds of object is **polymorphism**.
 :::
 
-## Inheritance: a specialised kind
+## Inheritance: a specialised kind {.smaller}
 
-```python
-import math
+```{python}
+#| output: asis
+INH = """
+class Comet(Ball):    # a Ball + a trail
+    def draw(self, screen):
+        screen.dot(self.x, self.y, 2,
+                   color="#cbd2d9")
+        screen.circle(self.x, self.y, 10,
+                      color=self.color)
 
-@dataclass
-class DrilledPlate(Plate):              # a Plate, plus holes
-    hole_d: float = 0.0
-    n_holes: int = 0
-
-    def mass(self):                     # override: subtract the holes
-        holes = self.n_holes * math.pi * (self.hole_d / 2) ** 2 * self.t
-        return (self.L * self.W * self.t - holes) * self.density
-
-DrilledPlate(100, 40, 3, hole_d=8, n_holes=4).mass()
+run([Comet(40, 3, "red"),
+     Ball(200, -2, "blue")])
+"""
+class Comet(Ball):
+    def draw(self, screen):
+        screen.dot(self.x, self.y, 2, color="#cbd2d9")
+        screen.circle(self.x, self.y, 10, color=self.color)
+w = run([Comet(40, 3, COLORS[1]), Ball(200, -2, COLORS[0])], display_width=380)
+print(two_cols(INH, w.html(), after=
+      "`Comet` **inherits** `__init__` and `step` from `Ball` and **overrides** only `draw`. "
+      "Use inheritance for a true *is a kind of* relationship. Otherwise prefer **composition**: an object that *has* others, like a list of balls."))
 ```
-
-- `DrilledPlate` **inherits** everything from `Plate` and **overrides** only what changes.
-- Use inheritance for a true "is a kind of" relationship. **Prefer composition** ("has a") otherwise, because deep inheritance trees become fragile.
 
 ## When to write a class
 
@@ -182,86 +245,63 @@ DrilledPlate(100, 40, 3, hole_d=8, n_holes=4).mass()
 |---|---|
 | it transforms inputs into an output | data and behaviour belong together |
 | there's no state to keep | many instances share one shape |
-| e.g. `tip_deflection(F, L, …)` | e.g. `Plate`, `Assembly`, `Material` |
+| e.g. `tip_deflection(F, L, …)` | e.g. `Ball`, `Robot`, `Sensor`, `Material` |
 
 ::: {.small}
-Most libraries you'll meet are built from classes: you create an object, then call its methods, e.g. `f = open(path)`, then `f.read()`. Now you can read that code.
+Most libraries you'll meet are built from classes: you create an object, then call its methods, e.g. `f = open(path)`, then `f.read()`. The `Canvas` and `Robot` you've used all course are classes too. Now you can read that code.
 :::
 
-## Live: the classes (run me first)
+## Your turn: the world (live) {.smaller}
 
-:::: {.columns}
-::: {.column width="55%"}
+**Modify:** (1) add three more balls; (2) make the floor bouncier, then deader; (3) give `Ball` a `color` attribute (`run` uses it if it's there); (4) the balls drift off the sides: add walls.
+
 ```{pyodide}
-#| autorun: true
-from dataclasses import dataclass
+from sim import run
 
-@dataclass
-class Plate:
-    L: float
-    W: float
-    t: float
-    density: float = 2.70e-6
-    def mass(self):
-        return self.L*self.W*self.t*self.density
+class Ball:
+    def __init__(self, x, vx):
+        self.x, self.y = x, 30
+        self.vx, self.vy = vx, 0
 
-@dataclass
-class Bolt:
-    size: str
-    unit_mass: float
-    qty: int = 1
-    def mass(self):
-        return self.unit_mass * self.qty
-```
-:::
-::: {.column width="45%"}
-```{pyodide}
-#| autorun: true
-@dataclass
-class Assembly:
-    name: str
-    parts: list
-    def mass(self):
-        return sum(p.mass()
-                   for p in self.parts)
+    def step(self):
+        self.vy += 0.5          # gravity
+        self.x += self.vx
+        self.y += self.vy
+        if self.y > 270:        # floor
+            self.vy = -0.9 * abs(self.vy)
+
+balls = [Ball(40, 2), Ball(150, -1), Ball(250, -2)]
+run(balls)
 ```
 
-Both cells run when the deck loads. If you edit a class, **re-run its cell** before using it on the next slide.
-:::
-::::
+## Make: a new kind of thing (live) {.smaller}
+
+Write a class `Crate` that falls like a ball but **stops dead** on the floor, and draws itself as a 30 × 30 square with `screen.rect(x, y, 30, 30)`. Then run a world with balls **and** crates in one list.
+
+```{pyodide}
+from sim import run
+
+class Crate:
+    def __init__(self, x):
+        ...
+
+    def step(self):
+        ...
+
+    def draw(self, screen):
+        ...
+
+run([Crate(60), Crate(200)])
+```
 
 ::: {.notes}
-These cells run automatically when the deck loads, and define the classes used on the next slide (quarto-live cells share one Python session, which I checked in the browser).
-:::
-
-## Live: build an assembly
-
-```{pyodide}
-frame = Assembly("Frame", [Plate(100, 40, 3), Plate(120, 50, 4)])
-top = Assembly("Top", [frame, Bolt("M8", 0.02, qty=8)])
-print(round(top.mass(), 4))
-
-# Modify 1: make one plate steel (density 7.85e-6). Which number do you change, and where?
-# Modify 2: add count_parts() to every class (previous slide),
-#           so that top.count_parts() returns 10 (bolts count by qty).
-```
-
-## Make
-
-Add a `cost()` method so that `top.cost()` works:
-
-- `Plate`: mass × material price per kg (add a `price_per_kg` attribute with a default).
-- `Bolt`: a `unit_cost` × `qty`.
-- `Assembly`: the sum of its parts **plus** a fixed `labour_cost` per assembly.
-
-::: {.notes}
-The point is that Assembly.cost() needs no changes when new part types are added, as long as they have cost(). Ask the group: what happens if a part type forgets to implement cost()? (AttributeError, which is module 11.)
+Answer: __init__ sets x, y = x, 30 and vy = 0; step: vy += 0.5; y += vy; if y > 250: y, vy = 250, 0; draw: screen.rect(self.x, self.y, 30, 30). Then copy Ball from the previous slide and run([Ball(40, 2), Crate(120)]). run never needed to change: that's polymorphism.
 :::
 
 ## Takeaways
 
 - A **class** is a template, and an **instance** is one concrete object made from it.
 - **Attributes** hold data and **methods** are functions that act on `self`.
-- `@dataclass` removes the boilerplate. Validate in `__post_init__`.
-- **Composition** (has-a) builds assemblies, and **polymorphism** lets them treat all children alike.
-- **Inheritance** (is-a) is for specialised variants. Use it sparingly.
+- `@dataclass` removes the boilerplate. Validate in `__post_init__`; change state through methods.
+- **Polymorphism**: code that calls `step()` and `draw()` works for any object that has them.
+- **Inheritance** (is-a) is for specialised variants; **composition** (has-a) for everything else.
