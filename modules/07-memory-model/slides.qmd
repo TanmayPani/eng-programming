@@ -1,11 +1,42 @@
 ---
 title: "07 · The Memory Model"
-subtitle: "Values, references & pointers — Part A"
+subtitle: "Project: ten dots that move as one"
+pyodide:
+  packages: []
+  resources:
+    - ../sim.py
+    - ../../src/memviz/scene.py
 ---
 
 ```{python}
 #| include: false
-from memviz import Diagram, Ref, Step, slides
+import sys
+sys.dont_write_bytecode = True   # keep __pycache__ out of the files shipped to live cells
+sys.path.insert(0, "..")
+from sim import Canvas
+from memviz import Diagram, Ref, Row, Step, slides
+
+COLORS = ["#2f6fde", "#d64545", "#2e8b57", "#f0b429", "#8e44ad"] * 2
+
+def race(dots, title, width=290, steps=40):
+    """Animate the demo's race: dot k moves right at speed (k + 1) / 2."""
+    c = Canvas(300, 290, fps=12, display_width=width)
+    c.text(150, 16, title, size=16, anchor="middle", color="#52606d")
+    def draw():
+        for k, (x, y) in enumerate(dots):
+            c.circle(x, y, 9, color=COLORS[k], name=f"d{k}")
+        if dots[0] is dots[1] and dots[0][0] > 300:
+            c.text(150, 150, "1 dot, gone off the edge", name="gone", size=16,
+                   anchor="middle", color="#d64545")
+        c.frame()
+    draw()
+    c.frame(6)
+    for _ in range(steps):
+        for k in range(10):
+            dots[k][0] += (k + 1) / 2
+        draw()
+    c.frame(10)
+    return c
 
 def cstack(frames, hl=()):
     """C++: stack only. frames = [(name, {var: (value, addr)}), ...]; last is active."""
@@ -17,28 +48,30 @@ def cstack(frames, hl=()):
     return d
 ```
 
-## Two ways to reuse a part
+## Ten dots that move as one {.smaller}
 
-:::: {.columns}
-::: {.column}
-**Photocopy a drawing**
+```{python}
+#| output: asis
+DEMO = """
+dots = [[20, 0]] * 10  # 10 dots?
+for k in range(10):
+    dots[k][1] = 40 + 24*k
 
-You get an independent sheet. Marking up the copy leaves the original untouched.
+for step in range(40):
+    for k in range(10):
+        dots[k][0] += (k+1)/2
+    screen.draw(dots)
+"""
+want = race([[20, 40 + 24 * k] for k in range(10)], "what we wanted")
+bug = [[20, 0]] * 10
+for k in range(10):
+    bug[k][1] = 40 + 24 * k
+got = race(bug, "what we got")
+print(":::: {.columns}\n::: {.column width=\"40%\"}\n```python\n" + DEMO.strip() + "\n```\n:::\n"
+      "::: {.column width=\"60%\"}\n```{=html}\n" + Row(want, got).html() + "\n```\n:::\n::::")
+```
 
-→ **by value**
-:::
-::: {.column}
-**Share a link to one file**
-
-Everyone with the link opens *the same* file. Edit it once and everyone sees the change.
-
-→ **by reference**
-:::
-::::
-
-::: {.keyidea}
-Every language decides, for every assignment and every function call, which of these two you get. If you don't know which one applies, you will get bugs that look like magic.
-:::
+A particle race: ten dots, each on its own row, each a little faster than the last. We got **one** dot, on the last row, racing off ten times too fast. Nothing crashed and no line is "wrong". To see the bug you have to know **what a name actually holds**, which is today's topic.
 
 ## Where things live: stack vs. heap
 
@@ -94,7 +127,7 @@ print(slides("By value (C++)", CODE, "cpp", [
                         ("bump", {"x": (6, "0x7fe8")})], hl={"bump.x"}),
          "Only the copy changes."),
     Step("8", cstack([("main", {"a": (5, "0x7ff0")})], hl={"main.a"}),
-         "bump's frame is destroyed. **`a` is still 5.** This is the *photocopy* case."),
+         "bump's frame is destroyed. **`a` is still 5.** The function worked on a **copy**."),
 ]))
 ```
 
@@ -127,7 +160,7 @@ print(slides("By reference (C++)", CODE, "cpp", [
     Step("2", rstack(6, hl={"a"}),
          "Changing `x` changes `a`, because they are the same box."),
     Step("8", rstack(6, with_x=False, hl={"a"}),
-         "**`a` is now 6.** This is the *shared link* case. The call site `bump(a)` looks identical: only the function's signature tells you."),
+         "**`a` is now 6.** The function worked on the **original**. The call site `bump(a)` looks identical: only the function's signature tells you."),
 ]))
 ```
 
@@ -181,7 +214,7 @@ A pointer is like a file path: it isn't the file itself, it says *where the file
 ```{python}
 #| output: asis
 def alias(cells, hl=(), b=True):
-    d = Diagram(stack_title="Names", heap_title="Objects")
+    d = Diagram(stack_title="Names", heap_title="Objects", width=640)
     f = d.frame("globals", active=True).var("a", Ref("L1"))
     if b:
         f.var("b", Ref("L1"))
@@ -205,7 +238,7 @@ print(slides("Aliasing (Python)", CODE, "python", [
 ```{python}
 #| output: asis
 def rebind(step):
-    d = Diagram(stack_title="Names", heap_title="Objects")
+    d = Diagram(stack_title="Names", heap_title="Objects", width=640)
     f = d.frame("globals", active=True).var("a", Ref("L1"))
     if step >= 2:
         f.var("b", Ref("L2" if step >= 3 else "L1"), highlight=step == 3)
@@ -231,7 +264,7 @@ print(slides("Rebinding (Python)", CODE, "python", [
 ```{python}
 #| output: asis
 def call(step):
-    d = Diagram(stack_title="Frames", heap_title="Objects", height=560)
+    d = Diagram(stack_title="Frames", heap_title="Objects", height=560, width=640)
     d.frame("globals", active=step in (1, 6)).var("bom", Ref("L1"))
     plate_bolt = ["'plate'", "'bolt'"]
     cells = ["'plate'"] if step < 3 else plate_bolt
@@ -270,7 +303,7 @@ print(slides("Passing a list (Python)", CODE, "python", [
 ```{python}
 #| output: asis
 def imm(step):
-    d = Diagram(stack_title="Names", heap_title="Objects")
+    d = Diagram(stack_title="Names", heap_title="Objects", width=640)
     f = d.frame("globals", active=True).var("x", Ref("i5"))
     if step >= 2:
         f.var("y", Ref("i6" if step >= 3 else "i5"), highlight=step == 3)
@@ -295,38 +328,42 @@ print(slides("Immutable ints (Python)", CODE, "python", [
 This is why ints, floats, strings and tuples feel "by value" in Python while lists, dicts, NumPy arrays and objects feel "by reference". It's the same rule for both: the difference is that only mutable objects can change underneath you.
 :::
 
-# Part 3 — The classic engineering bug {background-color="#102a43"}
+# Part 3 — Back to the ten dots {background-color="#102a43"}
 
 ```{python}
 #| output: asis
-def grid(step):
-    d = Diagram(stack_title="Names", heap_title="Objects", height=500)
-    f = d.frame("globals", active=True).var("row", Ref("R"))
+def dots_mem(step):
+    d = Diagram(stack_title="Names", heap_title="Objects", height=500, width=560)
+    f = d.frame("globals", active=True).var("pt", Ref("R"))
     if step >= 2:
-        f.var("grid", Ref("G"))
-        d.obj("G", [Ref("R"), Ref("R")], pos=(0, 190))
-    d.obj("R", [9 if step >= 3 else 0, 0], highlight={0} if step >= 3 else (),
-          pos=(0, 0))
+        f.var("dots", Ref("G"))
+    if step >= 2:
+        d.obj("G", [Ref("R"), Ref("R"), Ref("R")], pos=(0, 190), label="dots: 3 arrows")
+    d.obj("R", [20, 30 if step >= 3 else 0], highlight={1} if step >= 3 else (),
+          pos=(0, 0), label="[x, y]")
     return d
 
 CODE = """
-row  = [0, 0]
-grid = [row] * 2
-grid[0][0] = 9
-print(grid)
+pt   = [20, 0]
+dots = [pt] * 3
+dots[0][1] = 30
+print(dots)
 """
-print(slides("A shared row", CODE, "python", [
-    Step("1", grid(1), ""),
-    Step("2", grid(2), "`[row] * 2` makes a list holding **two arrows to the same row**."),
-    Step("3", grid(3), "Writing to row 0 also writes to row 1, because they are the same row."),
-    Step("4", grid(3), "Prints `[[9, 0], [9, 0]]`. This is a real cause of corrupted mesh, load and DOE tables."),
-]))
+print(slides("Why the dots moved as one", CODE, "python", [
+    Step("1", dots_mem(1), "One point, `[x, y]`, on the heap."),
+    Step("2", dots_mem(2),
+         "`[pt] * 3` makes a list holding **three arrows to the same point**, not three points."),
+    Step("3", dots_mem(3),
+         "Writing y through `dots[0]` changes the only point there is…"),
+    Step("4", dots_mem(3),
+         "…so `dots[1]` and `dots[2]` see it too. Prints `[[20, 30], [20, 30], [20, 30]]`. The demo did the same with 10 arrows: every dot *was* the last one written."),
+], code_width=34))
 ```
 
 ## The fix, and shallow vs. deep copy
 
 ```python
-grid = [[0, 0] for _ in range(2)]   # two separate rows
+dots = [[20, 0] for _ in range(10)] # ten separate points
 
 import copy
 a = [[1, 2], [3, 4]]
@@ -340,11 +377,38 @@ c = copy.deepcopy(a)  # deep: everything duplicated
 **Shallow copy** is a new folder of shortcuts to the original files. **Deep copy** copies every file too.
 :::
 
+## Your turn: fix the race (live) {.smaller}
+
+**Modify:** (1) run it and count the dots (watch the left edge); (2) fix the first line so that there are ten separate points; (3) keep the `* 10`, but change line 6 to `dots[k] = [20, 40 + 24*k]`. Why does that work too?
+
+```{pyodide}
+from sim import Canvas
+screen = Canvas(300, 280, fps=12, display_width=400)
+
+dots = [[20, 0]] * 10
+for k in range(10):
+    dots[k][1] = 40 + 24 * k
+
+for step in range(40):
+    for k in range(10):
+        dots[k][0] += (k + 1) / 2
+        x, y = dots[k]
+        screen.circle(x, y, 9, name=f"d{k}")
+    screen.frame()
+screen
+```
+
+::: {.notes}
+(2) `dots = [[20, 0] for _ in range(10)]`. (3) That also works: `dots[k] = [...]` **rebinds** slot k to a brand-new list (moves an arrow), while `dots[k][1] = ...` **mutates** the shared list (follows the arrow). It is the same rebind/mutate distinction as the earlier step-throughs.
+:::
+
 ## Investigate (live)
 
 ::: {.predict}
 What does each `print` show? Run the cell to check.
 :::
+
+**Modify:** change line 5 to `b[0] = [7, 7]`. Why is the result different?
 
 ```{pyodide}
 import copy
@@ -355,10 +419,9 @@ b[0][0] = 99
 print("a:", a)
 print("b:", b)
 print("c:", c)
-# Modify: what happens if you do b[0] = [7, 7] instead? Why is that different?
 ```
 
-## Across the languages you'll meet
+## Across the languages you'll meet {.smaller}
 
 | Language | Numbers | Arrays / lists / objects |
 |---|---|---|
