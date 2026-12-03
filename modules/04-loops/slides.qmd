@@ -60,8 +60,6 @@ print(":::: {.columns}\n::: {.column width=\"45%\"}\n```python\n" + DEMO.strip()
 
 Every animation, every simulation, every game is this shape: **update the state a tiny bit, draw it, repeat.** The *repeat* is a **loop**: lines 7–14 run 240 times, and each pass draws one frame.
 
-## One pass of the loop = one frame
-
 ```{python}
 #| output: asis
 CODE = """
@@ -193,8 +191,9 @@ while y < 300:          # until the ball reaches the floor at 300?
 
 It **never stops**: the bounce puts `y` back to 270 every time, so `y < 300` is always true. Stop a stuck program with **Ctrl+C** (or the stop button).
 
-- If nothing in the body can make the condition false, a `while` loop runs forever.
-- Guard real searches with a limit, and use `break` to leave early:
+## Guard a loop: a limit and `break`
+
+If nothing in the body can make the condition false, a `while` loop runs forever. Guard loops like this with a limit on the number of passes, and use `break` to leave early:
 
 ```python
 for frame in range(10_000):   # never more than 10,000 passes

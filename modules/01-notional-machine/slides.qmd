@@ -82,14 +82,14 @@ pen_up()
 left(90)
 forward(100)
 """
-r, st = trace(CODE)
+r, st = trace(CODE, show_travel=True)
 notes = [
     "The robot starts at (0, 0) facing right (heading 0). `forward(100)` changes `x`; the pen draws.",
     "`left(90)` changes **only** `heading`. Nothing moves, nothing is drawn.",
     "Facing up now, so `forward` changes `y`.",
     "`pen_up()` flips one box. The picture doesn't change *yet*…",
     "",
-    "…but now the robot moves **without drawing**. Every instruction reads and writes boxes; the drawing is just a side effect.",
+    "…but now the robot moves **without drawing**: the dotted path only shows where it went, the paper stays blank. Every instruction reads and writes boxes; the drawing is just a side effect.",
 ]
 hl = [{"x"}, {"heading"}, {"y"}, {"pen"}, {"heading"}, {"x"}]
 print(slides("One instruction at a time", CODE, "python", [
@@ -97,8 +97,6 @@ print(slides("One instruction at a time", CODE, "python", [
     for s, n, h in zip(st, notes, hl)
 ], code_width=30))
 ```
-
-## Variables: names for numbers
 
 ```{python}
 #| output: asis

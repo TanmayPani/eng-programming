@@ -41,13 +41,14 @@ class Robot:
     """
 
     def __init__(self, width=400, height=300, *, speed=8, display_width=None,
-                 color=INK, fps=30, show_robot=True):
+                 color=INK, fps=30, show_robot=True, show_travel=False):
         self.x, self.y, self.heading = 0.0, 0.0, 0.0
         self._turned = 0.0                       # unwrapped heading, for smooth turns
         self.pen = True
         self.color = color
         self.speed = speed                       # units drawn per animation frame
         self.show_robot = show_robot
+        self.show_travel = show_travel           # faint dotted path when the pen is up
         self._w, self._h = width, height
         self.scene = Scene(width, height, width=display_width or width, fps=fps)
         self._n = 0
@@ -78,6 +79,12 @@ class Robot:
                 self.scene.line(f"seg{self._n}", self._sx(x0), self._sy(y0),
                                 self._sx(self.x), self._sy(self.y), smooth=False,
                                 stroke=self.color, stroke_width=3, stroke_linecap="round")
+                self._n += 1
+            elif self.show_travel:
+                self.scene.line(f"seg{self._n}", self._sx(x0), self._sy(y0),
+                                self._sx(self.x), self._sy(self.y), smooth=False,
+                                stroke="#9aa5b1", stroke_width=2, stroke_dasharray="2 5",
+                                stroke_linecap="round")
                 self._n += 1
             self._draw_robot()
             self.scene.snap()
