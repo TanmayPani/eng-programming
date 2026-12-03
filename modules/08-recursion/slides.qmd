@@ -1,11 +1,50 @@
 ---
 title: "08 · Recursion"
-subtitle: "Part A — Foundations"
+subtitle: "Project: a maze solver"
+pyodide:
+  packages: []
+  resources:
+    - ../sim.py
+    - ../../src/memviz/scene.py
 ---
 
 ```{python}
 #| include: false
-from memviz import CallTree, Step, TraceTable, Group, slides, stack_view as stack
+import sys
+sys.dont_write_bytecode = True   # keep __pycache__ out of the files shipped to live cells
+sys.path.insert(0, "..")
+from sim import Maze
+from memviz import CallTree, Row, Step, TraceTable, Group, slides, stack_view as stack
+
+SOLVE = """
+DIRS = [(1,0), (0,1), (0,-1), (-1,0)]
+
+def solve(r, c):
+    if m[r][c] == "E":
+        return True
+    if m[r][c] != " ":
+        return False
+    m.mark(r, c, ".")   # path
+    for dr, dc in DIRS:
+        if solve(r + dr, c + dc):
+            return True
+    m.mark(r, c, "x")   # dead end
+    return False
+
+solve(1, 1)
+"""
+
+def run_maze(name, **kw):
+    """Run SOLVE on a maze; returns the maze and the frame index after each mark."""
+    m = Maze(name, **kw)
+    marks = []
+    orig = m.mark
+    def mark(r, c, ch):
+        orig(r, c, ch)
+        marks.append(len(m.canvas.scene.frames) - 1)
+    m.mark = mark
+    exec(SOLVE, {"m": m})
+    return m, marks
 
 assy = {"name": "Assy", "children": [
     {"name": "Frame", "children": [{"name": "Tube", "mass": 2.0},
@@ -23,13 +62,41 @@ def mass(node):
 TREE = CallTree.trace(mass, assy, label=lambda n: f"mass({n['name']})")
 ```
 
-## A tree made of trees
-
-A product breaks down into **parts** and **groups of parts**, and each group breaks down into parts and groups of its own. The structure is defined *in terms of itself*. That is **recursion**.
+## A maze solver {.smaller}
 
 ```{python}
 #| output: asis
-print("```{=html}\n" + TREE.html("auto", step_s=0.7) + "\n```")
+demo, _ = run_maze("demo", display_width=330)
+print(":::: {.columns}\n::: {.column width=\"58%\"}\n```python\n" + SOLVE.strip() + "\n```\n:::\n"
+      "::: {.column width=\"42%\"}\n```{=html}\n" + demo.html() + "\n```\n:::\n::::")
+```
+
+`solve` tries a step in each direction, and to find out whether that step leads out it calls… **itself**. Blue cells are the path being explored; grey cells are dead ends it **backed out of**. The counter is the number of `solve` calls still waiting: one per blue cell.
+
+```{python}
+#| output: asis
+tiny, f = run_maze("tiny", cell=40, display_width=200, stack_label=False)
+pic = tiny.canvas.scene.at
+def S(*cells, hl=None):
+    frames = [("solve" + " " * i, {"r, c": f"{r}, {c}"}) for i, (r, c) in enumerate(cells)]
+    return stack(*frames, width=300, row_h=40,
+                 hl={("solve" + " " * (len(cells) - 1)) + ".r, c"} if hl else ())
+print(slides("Tracing the solver", SOLVE, "python", [
+    Step("15,3-8", Row(pic(f[0]), S((1, 1))),
+         "First call: (1, 1) is open, so mark it **on the path**."),
+    Step("9-10,3-8", Row(pic(f[1]), S((1, 1), (2, 1), hl=1)),
+         "Try **down** first: `solve(2, 1)` is a new call with a **new frame** and its own `r, c`."),
+    Step("9-10,3-8", Row(pic(f[2]), S((1, 1), (2, 1), (3, 1), hl=1)), "Down again."),
+    Step("9-13", Row(pic(f[3]), S((1, 1), (2, 1), (3, 1), hl=1)),
+         "All four neighbours are walls or already marked: a **dead end**. Mark it grey and `return False`."),
+    Step("10,12-13", Row(pic(f[4]), S((1, 1), (2, 1), hl=1)),
+         "Back in the frame for (2, 1), **exactly where it left off** in its loop. Its other directions fail too: another dead end."),
+    Step("10,3-8", Row(pic(f[5]), S((1, 1), (1, 2), hl=1)),
+         "Back in (1, 1), the loop moves on to its next direction: **right**. This undo-and-try-the-next is called *backtracking*."),
+    Step("9-10,3-8", Row(pic(f[7]), S((1, 1), (1, 2), (1, 3), (2, 3), hl=1)), "Right, then down…"),
+    Step("4-5,11", Row(pic(f[7]), S((1, 1), (1, 2), (1, 3), (2, 3), (3, 3), hl=1)),
+         "…`solve(3, 3)` is the exit: a **base case**. `True` returns up through every waiting frame."),
+], code_width=46))
 ```
 
 ## The idea in one sentence
@@ -38,8 +105,8 @@ print("```{=html}\n" + TREE.html("auto", step_s=0.7) + "\n```")
 
 Every recursive function has two parts:
 
-1. **Base case**: small enough to answer directly, with no further calls. *A single part knows its own mass.*
-2. **Recursive case**: break the problem into smaller pieces and call *the same function* on each. *An assembly's mass is the sum of its children's masses.*
+1. **Base case**: small enough to answer directly, with no further calls. *A wall says no; the exit says yes.*
+2. **Recursive case**: break the problem into smaller pieces and call *the same function* on each. *A path from here exists if a path exists from one of my neighbours.*
 
 ```{python}
 #| output: asis
@@ -70,6 +137,15 @@ print(slides("Factorial, frame by frame", CODE, "python", [
     Step("6", stack(("globals", {**G, "x": 6}), hl={"globals.x"}),
          "Three frames for `fact`, all alive at once, each with its own `n`. This is the call stack from module 06."),
 ]))
+```
+
+## A tree made of trees
+
+A product breaks down into **parts** and **groups of parts**, and each group breaks down into parts and groups of its own. The structure is defined *in terms of itself*, so the code that walks it calls itself too.
+
+```{python}
+#| output: asis
+print("```{=html}\n" + TREE.html("auto", step_s=0.7) + "\n```")
 ```
 
 ## A tree in code
@@ -175,45 +251,54 @@ def fact_loop(n):
 - For **tree-shaped** problems, recursion is usually far clearer.
 - Recursion can also **repeat work**. A naive recursive Fibonacci calls itself millions of times for `n = 30`. That cost is the subject of module 09.
 
-## Investigate & modify (live) {.smaller}
+## Your turn: change the search (live) {.smaller}
+
+**Modify:** (1) change the order of `DIRS` (down, right, left, up). Does it find the same path? More dead ends? (2) Remove the base-case check `!= " "`, predict what happens, then run it.
 
 ```{pyodide}
-assy = {"name": "Assy", "children": [
-    {"name": "Frame", "children": [
-        {"name": "Tube",  "mass": 2.0},
-        {"name": "Plate", "mass": 1.2},
-    ]},
-    {"name": "Motor",  "mass": 3.5},
-    {"name": "Bolt×8", "mass": 0.16},
-]}
+from sim import Maze
+m = Maze("demo", display_width=300)
+DIRS = [(1,0), (0,1), (0,-1), (-1,0)]
 
-def mass(node):
-    if "children" not in node:
-        return node["mass"]
-    return sum(mass(c) for c in node["children"])
+def solve(r, c):
+    if m[r][c] == "E":
+        return True
+    if m[r][c] != " ":
+        return False
+    m.mark(r, c, ".")   # path
+    for dr, dc in DIRS:
+        if solve(r + dr, c + dc):
+            return True
+    m.mark(r, c, "x")   # dead end
+    return False
 
-print(round(mass(assy), 3))
-
-# Modify 1: write count_parts(node) that returns 4 for this assembly.
-# Modify 2: add a "Gearbox" group with two parts inside Frame.
-#           Do your functions still work unchanged?
-```
-
-## Make: an indented BOM
-
-Write `print_bom(node, depth=0)` that prints the tree with indentation:
-
-```text
-Assy
-  Frame
-    Tube (2.0 kg)
-    Plate (1.2 kg)
-  Motor (3.5 kg)
-  Bolt×8 (0.16 kg)
+solve(1, 1)
+m
 ```
 
 ::: {.notes}
-Hint: print `"  " * depth + node["name"]`, then recurse with `depth + 1`. The extra parameter is how recursion carries context downward. Extension: return the maximum depth of the tree.
+(2) Without the check, solve steps into walls and back into cells it has already visited, forever: RecursionError (or IndexError at the edge). It's the "forgot the base case" slide, live.
+:::
+
+## Make: a fractal tree (live) {.smaller}
+
+A tree is a trunk with two **smaller trees** on top. Write `branch(length)`: draw the trunk, turn, draw a smaller branch, turn the other way, draw another, then walk back down. Stop when `length < 10`.
+
+```{pyodide}
+from sim import *
+start(width=400, height=300, speed=20)
+jump(0, -140)
+left(90)              # face up
+
+def branch(length):
+    ...
+
+branch(70)
+show()
+```
+
+::: {.notes}
+Answer: if length < 10: return; forward(length); left(25); branch(length * 0.7); right(50); branch(length * 0.7); left(25); backward(length). The robot must end where it started, facing the same way: that's the "undo" half of backtracking again. Extension: a random angle (import random) for a natural look.
 :::
 
 ## Takeaways
@@ -221,4 +306,4 @@ Hint: print `"  " * depth + node["name"]`, then recurse with `depth + 1`. The ex
 - A recursive function calls **itself** on a smaller piece of the problem.
 - It always needs a **base case**, and each call must move toward it.
 - Each call gets its own **frame**, so the call stack holds all the work that's still unfinished.
-- Recursion is the natural fit for **tree-shaped data**: assemblies, folders, nested files.
+- Recursion is the natural fit for **searching** (mazes, puzzles) and **tree-shaped data**: assemblies, folders, nested files.

@@ -27,7 +27,7 @@ except ImportError:  # in the browser: shipped as a plain file next to this pack
     sys.path.insert(0, "src/memviz")
     from scene import Scene
 
-__all__ = ["Canvas", "PALETTE", "Robot", "pixel_art", "thermostat", "backward", "forward", "jump", "left", "pen_down", "pen_up",
+__all__ = ["Canvas", "Maze", "PALETTE", "Robot", "pixel_art", "thermostat", "backward", "forward", "jump", "left", "pen_down", "pen_up",
            "right", "show", "start"]
 
 BLUE, INK, GREY = "#2f6fde", "#1f2933", "#cbd2d9"
@@ -263,6 +263,73 @@ class Canvas:
 
     def html(self, mode="auto"):
         return self.scene.html(mode)
+
+    def _repr_html_(self):
+        return self.html()
+
+
+# --- module 08: a maze you can mark cell by cell ---------------------------------
+_MAZES = {
+    "tiny": """
+        #####
+        #   #
+        # # #
+        # #E#
+        #####""",
+    "demo": """
+        ###########
+        #   #     #
+        # # # ### #
+        # #   #   #
+        # ##### # #
+        #     # # #
+        ##### # # #
+        #   # # # #
+        # # ### # #
+        # #     #E#
+        ###########""",
+}
+MAZE_COLORS = {"#": INK, " ": "#ffffff", ".": BLUE, "x": "#cbd2d9", "E": "#2e8b57"}
+
+
+class Maze:
+    """A grid of characters: "#" wall, " " open, "E" exit. maze[r][c] reads a cell;
+    maze.mark(r, c, ch) writes one and records an animation frame. Marks: "." on the
+    current path, "x" dead end."""
+
+    def __init__(self, name="demo", *, cell=24, display_width=None, fps=10, stack_label=True):
+        self.grid = [list(r.strip()) for r in _MAZES[name].strip().splitlines()]
+        rows, cols = len(self.grid), len(self.grid[0])
+        self.cell, self.stack_label = cell, stack_label
+        extra = 34 if stack_label else 0
+        self.canvas = Canvas(cols * cell, rows * cell + extra, fps=fps,
+                             display_width=display_width or cols * cell)
+        self._draw()
+        self.canvas.frame(4)
+
+    def __getitem__(self, r):
+        return self.grid[r]
+
+    def _draw(self):
+        cv = self.canvas
+        for r, row in enumerate(self.grid):
+            for c, v in enumerate(row):
+                cv.scene.rect(f"m-{r}-{c}", c * self.cell, r * self.cell, self.cell - 1,
+                              self.cell - 1, fill=MAZE_COLORS.get(v, v), smooth=False)
+        if self.stack_label:
+            n = sum(row.count(".") for row in self.grid)
+            cv.text(6, len(self.grid) * self.cell + 18, f"call stack: {n} frames",
+                    name="depth", size=16)
+
+    def mark(self, r, c, ch):
+        self.grid[r][c] = ch
+        self._draw()
+        self.canvas.frame()
+        return self
+
+    def html(self, mode="auto"):
+        self.canvas.frame(8)
+        return self.canvas.html(mode)
 
     def _repr_html_(self):
         return self.html()
