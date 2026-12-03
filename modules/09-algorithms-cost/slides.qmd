@@ -1,11 +1,21 @@
 ---
 title: "09 · Algorithmic Thinking & Cost"
-subtitle: "Part A — Foundations"
+subtitle: "Project: a sorting race"
+pyodide:
+  packages: []
+  resources:
+    - ../sim.py
+    - ../../src/memviz/scene.py
 ---
 
 ```{python}
 #| include: false
-from memviz import Diagram, Group, Step, flat, slides
+import random
+import sys
+sys.dont_write_bytecode = True   # keep __pycache__ out of the files shipped to live cells
+sys.path.insert(0, "..")
+from sim import Bars, Canvas, shuffled
+from memviz import Diagram, Group, Row, Step, flat, slides
 
 SIZES = [3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 30]   # metric thread sizes, sorted
 
@@ -24,32 +34,103 @@ def bs(lo, hi, mid=None, note_hl=()):
                  arr(hl={mid} if mid is not None else (), width=560, cell_w=48))
 ```
 
-## Why is this program so slow?
+## A sorting race {.smaller}
 
-Checking 10 parts against each other for interference is instant. Checking 10,000 parts, each against every other, is not. Run time depends on **how the work grows** as the input grows, not just on how big the input is.
+```{python}
+#| output: asis
+DEMO = """
+def bubble(xs):
+    for end in range(len(xs) - 1, 0, -1):
+        for i in range(end):
+            bars.look(i, i + 1)
+            if xs[i] > xs[i + 1]:
+                xs[i], xs[i+1] = xs[i+1], xs[i]
 
-The question for every algorithm: **if the input doubles, what happens to the run time?**
+bubble(shuffled(24))
+"""
+xs = shuffled(24)
+bars = Bars(xs, "bubble sort", width=240)
+exec(DEMO.replace("shuffled(24)", "xs"), {"bars": bars, "xs": xs})
 
-## Counting operations
-
-```python
-for x in parts:                 # n parts
-    check(x)                    # → n checks
-
-for a in parts:                 # every pair of parts
-    for b in parts:
-        check_clearance(a, b)   # → n × n checks
+ys = shuffled(24)
+merge = Bars(ys, "merge sort", width=240)
+def msort(lo, hi):
+    if hi - lo < 2:
+        return
+    mid = (lo + hi) // 2
+    msort(lo, mid)
+    msort(mid, hi)
+    left, right, out = ys[lo:mid], ys[mid:hi], []
+    i = j = 0
+    while i < len(left) and j < len(right):
+        merge.look(lo + i, mid + j)
+        if left[i] <= right[j]:
+            out.append(left[i]); i += 1
+        else:
+            out.append(right[j]); j += 1
+    ys[lo:hi] = out + left[i:] + right[j:]
+    merge.show()
+msort(0, len(ys))
+print(":::: {.columns}\n::: {.column width=\"50%\"}\n```python\n" + DEMO.strip() + "\n```\n:::\n"
+      "::: {.column width=\"50%\"}\n```{=html}\n" + Row(bars, merge).html() + "\n```\n:::\n::::")
 ```
 
-| n parts | n | n² |
-|---|---|---|
-| 10 | 10 | 100 |
-| 1,000 | 1,000 | 1,000,000 |
-| 100,000 | 100,000 | 10,000,000,000 |
+The same 24 numbers, sorted two ways; every frame is **one comparison**. Bubble sort compares neighbours and swaps them, pass after pass: **276** comparisons. Merge sort sorts each half, then merges the two sorted halves: **78**. Both are correct. Only one of them is still fine when the list has a million items.
 
-::: {.small}
-Pure Python manages roughly tens of millions of simple operations per second. At 100,000 parts, *n* takes a blink and *n²* takes **minutes to hours**.
+## Why merge sort wins
+
+- Bubble sort: about *n* passes, each up to *n* comparisons, so **n × n / 2**.
+- Merge sort: halving 24 → 12 → 6 → 3 → 1 takes about **log₂ n** levels, and merging every level costs about *n*: **n × log₂ n**.
+
+| n items | bubble ≈ n²/2 | merge ≈ n log₂ n |
+|---|---|---|
+| 24 | 276 | 78 |
+| 1,000 | 500,000 | ~10,000 |
+| 1,000,000 | 500,000,000,000 | ~20,000,000 |
+
+::: {.keyidea}
+The question for every algorithm: **if the input doubles, what happens to the run time?** Bubble: 4×. Merge: a bit over 2×. Python's own `sorted()` is in the merge family.
 :::
+
+## Counting operations: collision checks {.smaller}
+
+```{python}
+#| output: asis
+rng = random.Random(3)
+pts = [(rng.uniform(20, 280), rng.uniform(50, 215)) for _ in range(12)]
+c = Canvas(300, 230, fps=12, display_width=380)
+for k, (x, y) in enumerate(pts):
+    c.circle(x, y, 7, name=f"p{k}")
+c.text(10, 20, "pairs checked: 0", name="cnt", size=16)
+c.frame(6)
+n = 0
+for i in range(len(pts)):
+    for j in range(i + 1, len(pts)):
+        n += 1
+        (x1, y1), (x2, y2) = pts[i], pts[j]
+        c.scene.line(f"l{i}-{j}", x1, y1, x2, y2, smooth=False, stroke="#d64545", stroke_width=1.2,
+                     opacity=0.5)
+        c.text(10, 20, f"pairs checked: {n}", name="cnt", size=16)
+        c.frame()
+c.frame(20)
+print(":::: {.columns}\n::: {.column width=\"58%\"}\n")
+F = "`" * 3
+print(F + """python
+for i in range(n):            # every dot…
+    for j in range(i + 1, n):  # each later one
+        check(dots[i], dots[j])
+""" + F + """
+
+| n dots | pairs ≈ n²/2 |
+|---|---|
+| 12 | 66 |
+| 1,000 | 500,000 |
+| 100,000 | 5,000,000,000 |
+
+Pure Python manages roughly tens of millions of simple operations per second. At 100,000 dots, checking every pair takes **minutes**, every frame.
+""")
+print(":::\n::: {.column width=\"42%\"}\n```{=html}\n" + c.html() + "\n```\n:::\n::::")
+```
 
 ## Big-O: the shape of the growth
 
@@ -136,7 +217,9 @@ def fib(n):
 It's like recalculating the same subtotal from scratch every time you need it, instead of writing it down once.
 :::
 
-## Measure, don't guess
+## Measure, don't guess {.smaller}
+
+**Modify:** write `has_duplicates_set(xs)` using a set, O(n), and time it for n = 2000 and 200_000.
 
 ```{pyodide}
 import time
@@ -146,7 +229,7 @@ def timeit(fn, *args):
     fn(*args)
     return round(time.perf_counter() - t0, 4)
 
-def has_duplicates_pairs(xs):           # compare every pair: O(n²)
+def has_duplicates_pairs(xs):   # O(n²)
     for i in range(len(xs)):
         for j in range(i + 1, len(xs)):
             if xs[i] == xs[j]:
@@ -154,10 +237,8 @@ def has_duplicates_pairs(xs):           # compare every pair: O(n²)
     return False
 
 for n in [500, 1000, 2000]:
-    xs = list(range(n))                   # no duplicates, so the worst case
+    xs = list(range(n))   # no duplicates: worst case
     print(n, timeit(has_duplicates_pairs, xs), "s")
-
-# Modify: write has_duplicates_set(xs) using a set, O(n), and time it for n = 2000 and 200_000.
 ```
 
 ::: {.notes}
@@ -176,6 +257,29 @@ total = (xs ** 2).sum()   # NumPy: same loop, compiled C
 
 - The same O(n) algorithm can be **10–100× faster** when the loop runs in compiled code instead of Python.
 - First pick the right **algorithm** (shape of growth), then the right **implementation** (constant factor).
+
+## Your turn: bubble sort (live) {.smaller}
+
+**Modify:** (1) predict the count for 48 items, then check. (2) Give it an already sorted list, `list(range(1, 25))`. It still does 276 comparisons: add a `swapped` flag and stop when a pass makes no swaps.
+
+```{pyodide}
+from sim import Bars, shuffled
+
+xs = shuffled(24)
+bars = Bars(xs, "bubble sort", display_width=400)
+
+for end in range(len(xs) - 1, 0, -1):
+    for i in range(end):
+        bars.look(i, i + 1)
+        if xs[i] > xs[i + 1]:
+            xs[i], xs[i+1] = xs[i+1], xs[i]
+
+bars
+```
+
+::: {.notes}
+(1) 48 × 47 / 2 = 1128: double n, four times the work. (2) Set swapped = False before the inner loop, True when swapping; after the inner loop, `if not swapped: break`. Sorted input then costs 23 comparisons: the best case can be very different from the worst.
+:::
 
 ## Make
 

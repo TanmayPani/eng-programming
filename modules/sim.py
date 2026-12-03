@@ -27,7 +27,7 @@ except ImportError:  # in the browser: shipped as a plain file next to this pack
     sys.path.insert(0, "src/memviz")
     from scene import Scene
 
-__all__ = ["Canvas", "Maze", "PALETTE", "Robot", "pixel_art", "thermostat", "backward", "forward", "jump", "left", "pen_down", "pen_up",
+__all__ = ["Bars", "Canvas", "Maze", "shuffled", "PALETTE", "Robot", "pixel_art", "thermostat", "backward", "forward", "jump", "left", "pen_down", "pen_up",
            "right", "show", "start"]
 
 BLUE, INK, GREY = "#2f6fde", "#1f2933", "#cbd2d9"
@@ -329,6 +329,59 @@ class Maze:
 
     def html(self, mode="auto"):
         self.canvas.frame(8)
+        return self.canvas.html(mode)
+
+    def _repr_html_(self):
+        return self.html()
+
+
+# --- module 09: a list drawn as bars, one frame per comparison -------------------
+def shuffled(n, seed=1):
+    """The numbers 1..n in a fixed random order (the same every run)."""
+    import random
+    xs = list(range(1, n + 1))
+    random.Random(seed).shuffle(xs)
+    return xs
+
+
+class Bars:
+    """Draws the list `xs` as bars. Call look(i, j) each time your code compares
+    xs[i] and xs[j]: it records a frame with those two highlighted and counts it.
+    The bars follow the list, because Bars keeps a reference to it (module 07)."""
+
+    def __init__(self, xs, title="", *, width=300, height=230, fps=30, display_width=None):
+        self.xs, self.title, self.count = xs, title, 0
+        self.w, self.h = width, height
+        self.canvas = Canvas(width, height, fps=fps, display_width=display_width or width)
+        self._draw(())
+        self.canvas.frame(8)
+
+    def _draw(self, hl):
+        n, top = len(self.xs), max(self.xs)
+        bw = (self.w - 20) / n
+        base = self.h - 8
+        for i, v in enumerate(self.xs):
+            bh = (base - 60) * v / top
+            self.canvas.scene.rect(f"bar{v}", 10 + i * bw, base - bh, bw - 2, bh, smooth=False,
+                                   fill="#d64545" if i in hl else "#2f6fde")
+        self.canvas.text(10, 18, self.title, name="title", size=17)
+        self.canvas.text(10, 42, f"comparisons: {self.count}", name="count", size=15,
+                         color="#52606d")
+
+    def look(self, i, j):
+        """Record one comparison of xs[i] with xs[j]."""
+        self.count += 1
+        self._draw((i, j))
+        self.canvas.frame()
+
+    def show(self):
+        """Record a frame of the list as it is now (not a comparison)."""
+        self._draw(())
+        self.canvas.frame()
+
+    def html(self, mode="auto"):
+        self._draw(())
+        self.canvas.frame(30)
         return self.canvas.html(mode)
 
     def _repr_html_(self):
