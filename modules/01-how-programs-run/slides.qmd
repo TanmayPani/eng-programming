@@ -4,7 +4,7 @@ subtitle: "Project: a pen robot"
 pyodide:
   packages: []
   resources:
-    - ../sim.py
+    - ../turtle.py
     - ../../src/memviz/scene.py
 ---
 
@@ -13,7 +13,7 @@ pyodide:
 import sys
 sys.dont_write_bytecode = True   # keep __pycache__ out of the files shipped to live cells
 sys.path.insert(0, "..")
-from sim import trace
+from turtle import trace
 from memviz import Row, Step, flat, slides
 
 def robot_mem(s, extra=(), hl=()):
@@ -52,7 +52,7 @@ print(":::: {.columns}\n::: {.column width=\"38%\"}\n```python\n" + DEMO.strip()
       "::: {.column width=\"62%\"}\n```{=html}\n" + demo.html("auto") + "\n```\n:::\n::::")
 ```
 
-It knows only a handful of instructions: `forward`, `left`, `right`, `pen_up`, `pen_down`. By the end of this module you'll have written programs like this one, and you'll know exactly what the machine does at each line.
+It knows only a handful of instructions: `forward`, `left`, `right`, `penup`, `pendown`. They're the commands of Python's own **turtle** module, so everything you write here also runs on your own computer. By the end of this module you'll have written programs like this one, and you'll know exactly what the machine does at each line.
 
 ## The robot is a tiny computer
 
@@ -78,7 +78,7 @@ CODE = """
 forward(100)
 left(90)
 forward(60)
-pen_up()
+penup()
 left(90)
 forward(100)
 """
@@ -87,7 +87,7 @@ notes = [
     "The robot starts at (0, 0) facing right (heading 0). `forward(100)` changes `x`; the pen draws.",
     "`left(90)` changes **only** `heading`. Nothing moves, nothing is drawn.",
     "Facing up now, so `forward` changes `y`.",
-    "`pen_up()` flips one box. The picture doesn't change *yet*…",
+    "`penup()` flips one box. The picture doesn't change *yet*…",
     "",
     "…but now the robot moves **without drawing**: the dotted path only shows where it went, the paper stays blank. Every instruction reads and writes boxes; the drawing is just a side effect.",
 ]
@@ -208,12 +208,12 @@ a, b = b, a
 
 ## Your turn: draw a triangle (live) {.smaller}
 
-Predict the shape, then run it. The last line, `show()`, plays the drawing.
+Predict the shape, then run it. The last line, `done()`, plays the drawing.
 **Modify:** (1) make the robot end up facing right again; (2) change `side` to 80. How many lines did you edit?
 
 ```{pyodide}
-from sim import *
-start()
+from turtle import *
+setup(400, 300)   # a fresh drawing
 
 side = 150
 forward(side)
@@ -221,7 +221,7 @@ left(120)
 forward(side)
 left(120)
 forward(side)
-show()
+done()
 ```
 
 ## Drawing a square, again and again
@@ -332,8 +332,8 @@ An equilateral triangle: `triangle` calls `turn_angle(3)`, which returns `120.0`
 Write `hexagon(size)` using `turn_angle`, then draw two hexagons of different sizes. Notice how tedious "six times" is to type: module 04 (loops) fixes that.
 
 ```{pyodide}
-from sim import *
-start()
+from turtle import *
+setup(400, 300)
 
 def turn_angle(n):
     return 360 / n
@@ -345,7 +345,7 @@ def hexagon(size):
 
 hexagon(80)
 hexagon(40)
-show()
+done()
 ```
 
 ## Make: a star
@@ -353,12 +353,12 @@ show()
 A 5-pointed star is drawn with 5 lines, turning **144°** after each one. Write `star(size)`, then draw three stars of different sizes, turning a little between them.
 
 ```{pyodide}
-from sim import *
-start()
+from turtle import *
+setup(400, 300)
 
 # def star(size): ...
 
-show()
+done()
 ```
 
 ::: {.notes}

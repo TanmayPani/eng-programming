@@ -21,7 +21,8 @@ Always run Quarto through `uv run` so it picks up the project venv (and `memviz`
 |---|---|
 | `index.qmd` | course map (generated from `modules/_index.json`: title + project per module) |
 | `modules/NN-slug/slides.qmd` | one reveal.js deck per module, 01–11, each opening with an animated project (see `modules/_index.json`) |
-| `modules/sim.py` | student-facing helpers for live cells: pen `Robot` (`from sim import *`) and frame-by-frame `Canvas` |
+| `modules/turtle.py` | the pen robot, with the same commands as Python's `turtle` (`from turtle import *`), so student code runs unchanged on a desktop |
+| `modules/sim.py` | other student-facing helpers for live cells: frame-by-frame `Canvas`, `Maze`, `Bars`, `run`, … |
 | `modules/_metadata.yml` | shared deck settings (`live-revealjs` format, theme, size) |
 | `theme.scss` | deck theme + `.keyidea` / `.predict` callouts |
 | `src/memviz/` | memory-diagram generator for auto-animate step-throughs |
@@ -82,14 +83,16 @@ print("```{=html}\n" + s.html("auto") + "\n```")
 `modules/sim.py` wraps `Scene` for students. The same code runs when the slides are built and in
 the browser, so a slide's demo is produced by exactly the code shown next to it:
 
-- Pen robot: `from sim import *`, `start()`, `forward(100)`, `left(90)`, …, `show()` on the last line.
-  On a slide, `sim.trace(code)` runs code statement by statement and returns the robot plus each
+- Pen robot (`modules/turtle.py`, shadowing Python's own `turtle`, which can't run in a browser):
+  `from turtle import *`, `setup(400, 300)`, `forward`, `left`, `right`, `penup`, `pendown`, `goto`,
+  `setheading`, `speed`, … and `done()` on the last line, which shows the drawing and starts the next
+  one fresh. Only use names that real turtle has. On a slide, `turtle.trace(code)` runs code statement by statement and returns the robot plus each
   statement's line range, frame index, robot state and variables, for building step-throughs (module 01).
 - `Canvas`: `c.circle(x, y)` (a moving ball), `c.dot(x, y)` (a mark that stays), `c.rect`, `c.line`,
   `c.text`, then `c.frame()`; `c` on the last line plays it (module 04).
 - `thermostat(decide)` simulates a heated room (module 03).
 - `pixel_art(name)` and `c.pixels(img)` / `c.cursor(r, c)` draw a 2D list of colour numbers (module 05).
-- `jump(x, y)`; `trace(code, show_stack=True, stack_panel=x, origin=(…))` draws a live call-stack
+- `trace(code, show_stack=True, stack_panel=x, origin=(…))` draws a live call-stack
   panel beside the robot (module 06).
 - `Maze(name)`: `m[r][c]` reads a cell, `m.mark(r, c, ".")` writes one and records a frame (module 08).
 - `Bars(xs, title)`: call `bars.look(i, j)` at every comparison; `shuffled(n)` (module 09).
@@ -102,7 +105,7 @@ A deck whose live cells use `sim` needs this front matter (the files are also li
 ```yaml
 pyodide:
   resources:
-    - ../sim.py
+    - ../sim.py          # and/or ../turtle.py
     - ../../src/memviz/scene.py
 ```
 

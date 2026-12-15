@@ -5,8 +5,9 @@ project:
     - index.qmd
     - modules/*/slides.qmd
   resources:
-    # fetched by live (Pyodide) cells: `from sim import ...`
+    # fetched by live (Pyodide) cells: `from sim import ...`, `from turtle import *`
     - modules/sim.py
+    - modules/turtle.py
     - src/memviz/scene.py
 
 website:

@@ -5,6 +5,7 @@ pyodide:
   packages: []
   resources:
     - ../sim.py
+    - ../turtle.py
     - ../../src/memviz/scene.py
 ---
 
@@ -13,7 +14,7 @@ pyodide:
 import sys
 sys.dont_write_bytecode = True   # keep __pycache__ out of the files shipped to live cells
 sys.path.insert(0, "..")
-from sim import Robot, trace
+from turtle import Robot, trace
 from memviz import Row, Step, slides, stack_view as stack
 
 F = "ƒ recipe"
@@ -24,15 +25,17 @@ F = "ƒ recipe"
 ```{python}
 #| output: asis
 DEMO = """
+def jump(x, y):     # no drawing
+    penup()
+    goto(x, y)
+    pendown()
 def poly(n, size):
     for i in range(n):
         forward(size)
         left(360 / n)
-
 def window(x, y, s):
     jump(x, y)
     poly(4, s)
-
 def house(x, y, w):
     jump(x, y)
     poly(4, w)          # walls
@@ -72,14 +75,16 @@ def poly(n, size):
         left(360 / n)
 
 def window(x, y, s):
-    jump(x, y)
+    penup()
+    goto(x, y)
+    pendown()
     poly(4, s)
 
 window(-40, -40, 80)
 """
 r = Robot(width=240, height=240, display_width=240, speed=10)
 f0 = len(r.scene.frames) - 1
-r.jump(-40, -40); f1 = len(r.scene.frames) - 1
+r.penup(); r.goto(-40, -40); r.pendown(); f1 = len(r.scene.frames) - 1
 for k in range(4):
     r.forward(80); r.left(90)
     if k == 0:
@@ -89,18 +94,18 @@ pic = r.scene.at
 G = {"poly": F, "window": F}
 W = {"x": -40, "y": -40, "s": 80}
 print(slides("The call stack", CODE, "python", [
-    Step("1-8", Row(pic(f0), stack(("globals", G), width=420)),
+    Step("1-10", Row(pic(f0), stack(("globals", G), width=420)),
          "`def` stores two recipes. Nothing has run yet."),
-    Step("10,6-7", Row(pic(f1), stack(("globals", G), ("window", W), width=420)),
+    Step("12,6-9", Row(pic(f1), stack(("globals", G), ("window", W), width=420)),
          "The call creates a **new frame**: fresh boxes for `x`, `y`, `s`, filled with the arguments."),
-    Step("8,1-4", Row(pic(f2), stack(("globals", G), ("window", W), ("poly", {"n": 4, "size": 80, "i": 0}),
+    Step("10,1-4", Row(pic(f2), stack(("globals", G), ("window", W), ("poly", {"n": 4, "size": 80, "i": 0}),
                                      width=420, hl={"poly.n", "poly.size"})),
          "`window` calls `poly`, so another frame is **pushed** onto the stack (drawn at the bottom). The loop variable `i` lives in poly's frame too."),
     Step("2-4", Row(pic(f3), stack(("globals", G), ("window", W), ("poly", {"n": 4, "size": 80, "i": 3}),
                                    width=420, hl={"poly.i"})), "Four sides later…"),
-    Step("8", Row(pic(f3), stack(("globals", G), ("window", W), width=420)),
+    Step("10", Row(pic(f3), stack(("globals", G), ("window", W), width=420)),
          "…`poly` returns and its frame is **destroyed** (popped): `n`, `size`, `i` are gone."),
-    Step("10", Row(pic(f3), stack(("globals", G), width=420)),
+    Step("12", Row(pic(f3), stack(("globals", G), width=420)),
          "`window` returns too. Only the **drawing** (a side effect) remains."),
 ], code_width=40))
 ```
@@ -223,25 +228,26 @@ It prints `200`, then crashes with `TypeError: unsupported operand type(s) for +
 
 ## Your turn: change the house (live) {.smaller}
 
-**Modify:** (1) draw two houses of different sizes; (2) add `door(x, y, w)` that draws a 1 : 2 rectangle, and call it from `house`. Who calls whom now?
+**Modify:** (1) draw a second, smaller house beside the first (move with `penup()`, `goto(x, y)`, `pendown()`); (2) add `door(w)` that draws a 1 : 2 rectangle, and call it from `house`. Who calls whom now?
 
 ```{pyodide}
-from sim import *
-start(width=400, height=300)
+from turtle import *
+setup(400, 300)
 
 def poly(n, size):
     for i in range(n):
         forward(size)
         left(360 / n)
 
-def house(x, y, w):
-    jump(x, y)
-    poly(4, w)
-    jump(x, y + w)
-    poly(3, w)
+def house(w):
+    poly(4, w)      # walls
+    left(90)
+    forward(w)      # up the left wall
+    right(90)
+    poly(3, w)      # roof
 
-house(-60, -100, 120)
-show()
+house(80)
+done()
 ```
 
 ## Make: a street (live) {.smaller}
@@ -249,8 +255,8 @@ show()
 Use a loop to call `house` five times, each one a little bigger and further right. Then give every house a window with a `window(x, y, s)` function that calls `poly`.
 
 ```{pyodide}
-from sim import *
-start(width=400, height=300)
+from turtle import *
+setup(400, 300)
 
 def poly(n, size):
     for i in range(n):
@@ -260,11 +266,11 @@ def poly(n, size):
 # def house(x, y, w): ...
 # for k in range(5): ...
 
-show()
+done()
 ```
 
 ::: {.notes}
-A street: `for k in range(5): house(-190 + k * 75, -100, 40 + k * 6)`. Point at the depth of the call stack during a window: main → house → window → poly. Each level has its own `x`, `y`.
+A street: give `house` an `x, y` and start it with `penup(); goto(x, y); pendown()`, then `for k in range(5): house(-190 + k * 75, -100, 40 + k * 6)`. Point at the depth of the call stack during a window: main → house → window → poly. Each level has its own `x`, `y`.
 :::
 
 ## Takeaways

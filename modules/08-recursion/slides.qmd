@@ -5,6 +5,7 @@ pyodide:
   packages: []
   resources:
     - ../sim.py
+    - ../turtle.py
     - ../../src/memviz/scene.py
 ---
 
@@ -284,16 +285,19 @@ m
 A tree is a trunk with two **smaller trees** on top. Write `branch(length)`: draw the trunk, turn, draw a smaller branch, turn the other way, draw another, then walk back down. Stop when `length < 10`.
 
 ```{pyodide}
-from sim import *
-start(width=400, height=300, speed=20)
-jump(0, -140)
+from turtle import *
+setup(400, 300)
+speed(0)              # fastest
+penup()
+goto(0, -140)
+pendown()
 left(90)              # face up
 
 def branch(length):
     ...
 
 branch(70)
-show()
+done()
 ```
 
 ::: {.notes}
