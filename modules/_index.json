@@ -1,7 +1,7 @@
 [
  {
-  "slug": "01-notional-machine",
-  "title": "The Notional Machine & First Functions",
+  "slug": "01-how-programs-run",
+  "title": "How a Program Runs & First Functions",
   "project": "A pen robot that draws by following instructions one at a time"
  },
  {

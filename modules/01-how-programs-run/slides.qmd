@@ -1,5 +1,5 @@
 ---
-title: "01 · The Notional Machine & First Functions"
+title: "01 · How a Program Runs & First Functions"
 subtitle: "Project: a pen robot"
 pyodide:
   packages: []
@@ -69,7 +69,7 @@ flowchart LR
 - A **variable** is a *name* we stick on a box.
 
 ::: {.notes}
-This "notional machine" is the mental model we'll reuse in every module. Research on how novices learn programming finds that most misconceptions come from runtime state they can't see, so we make that state visible every time: here, both the drawing and the memory boxes.
+This picture (instructions run one at a time, values in named boxes) is the one we'll reuse in every module. Research on how novices learn programming finds that most misconceptions come from runtime state they can't see, so we make that state visible every time: here, both the drawing and the memory boxes.
 :::
 
 ```{python}
