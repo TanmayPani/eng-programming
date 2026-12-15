@@ -283,6 +283,6 @@ Answer: x = x + vx; if x > 388 or x < 12: vx = -vx. Extension: two balls (x1, y1
 
 - A **for** loop repeats a block once per value: `range(n)` is 0 … n−1. Every animation and simulation is a loop: **update, draw, repeat**.
 - A **while** loop repeats *until* its condition is false. Make sure the body can make it false.
-- **Accumulators** build up a result across passes. Start them at the neutral value.
+- **Accumulators** build up a result across passes. Start a count or a sum at `0`.
 - **Nested** loops multiply their counts.
 - When a loop misbehaves, write the **tracing table**.

@@ -244,8 +244,8 @@ print(two_cols(INH, w.html(), after=
 | Write a function when… | Write a class when… |
 |---|---|
 | it transforms inputs into an output | data and behaviour belong together |
-| there's no state to keep | many instances share one shape |
-| e.g. `tip_deflection(F, L, …)` | e.g. `Ball`, `Robot`, `Sensor`, `Material` |
+| there's nothing to remember between calls | many instances share one shape |
+| e.g. `turn_angle(n)` | e.g. `Ball`, `Robot`, `Sensor`, `Material` |
 
 ::: {.small}
 Most libraries you'll meet are built from classes: you create an object, then call its methods, e.g. `f = open(path)`, then `f.read()`. The `Canvas` and `Robot` you've used all course are classes too. Now you can read that code.
@@ -302,6 +302,6 @@ Answer: __init__ sets x, y = x, 30 and vy = 0; step: vy += 0.5; y += vy; if y > 
 
 - A **class** is a template, and an **instance** is one concrete object made from it.
 - **Attributes** hold data and **methods** are functions that act on `self`.
-- `@dataclass` removes the boilerplate. Validate in `__post_init__`; change state through methods.
+- `@dataclass` writes `__init__` for you. Validate in `__post_init__`; change state through methods.
 - **Polymorphism**: code that calls `step()` and `draw()` works for any object that has them.
 - **Inheritance** (is-a) is for specialised variants; **composition** (has-a) for everything else.

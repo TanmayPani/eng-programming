@@ -141,9 +141,9 @@ print(":::\n::: {.column width=\"42%\"}\n```{=html}\n" + c.html() + "\n```\n:::\
 | **O(n)** linear | a loop over the list, `x in list` | 2× time |
 | **O(n log n)** | sorting | a bit over 2× |
 | **O(n²)** quadratic | all pairs, nested loops | 4× time |
-| **O(2ⁿ)** exponential | naive recursive Fibonacci | *squared* |
+| **O(2ⁿ)** exponential | recursion that repeats work (below) | *squared* |
 
-We ignore constant factors and keep only the **dominant term**. The goal is to spot the shape, not to predict seconds.
+Big-O ignores the details and keeps only the part that grows fastest. The goal is to spot the shape, not to predict seconds.
 
 ## Searching: one by one
 
@@ -195,11 +195,11 @@ part_numbers = [...]                 # 100,000 strings
 "BRK-0042" in part_numbers           # list: checks one by one,  O(n)
 
 part_set = set(part_numbers)         # a set is a dict with only keys
-"BRK-0042" in part_set               # hash lookup,              O(1)
+"BRK-0042" in part_set               # direct lookup,            O(1)
 ```
 
 - **Lists** are good for order and position. **Dicts and sets** are good for "is it there?" and "look up by name".
-- Inside a loop the difference compounds: 100,000 membership checks against a 100,000-item list is **10¹⁰** operations. Against a set it's **10⁵**.
+- Inside a loop the difference compounds: 100,000 "is it in there?" checks against a 100,000-item list is **10¹⁰** operations. Against a set it's **10⁵**.
 
 ## Exponential: recursion that repeats itself
 
@@ -211,7 +211,7 @@ def fib(n):
 ```
 
 - `fib(30)` makes about **2.7 million** calls, because `fib(28)` is computed twice, `fib(27)` three times, and so on. It's **O(2ⁿ)**-ish.
-- The fix is to **remember** answers you've already computed (*memoisation*), or to loop upward from 0. That brings it down to O(n).
+- The fix is to **remember** answers you've already computed, or to loop upward from 0. That brings it down to O(n).
 
 ::: {.keyidea}
 It's like recalculating the same subtotal from scratch every time you need it, instead of writing it down once.
@@ -245,18 +245,18 @@ for n in [500, 1000, 2000]:
 Expect roughly 4× more time per doubling of n for the pairs version. It runs in the browser via Pyodide, which is slower than native Python, so the absolute times aren't meaningful but the ratios are. Answer: `return len(set(xs)) != len(xs)`.
 :::
 
-## Where this is going: vectorisation
+## Where this is going: NumPy
 
 ```python
 total = 0.0
 for x in xs:              # Python runs each step itself
     total += x * x
 
-total = (xs ** 2).sum()   # NumPy: same loop, compiled C
+total = (xs ** 2).sum()   # NumPy: same loop, done in C
 ```
 
-- The same O(n) algorithm can be **10–100× faster** when the loop runs in compiled code instead of Python.
-- First pick the right **algorithm** (shape of growth), then the right **implementation** (constant factor).
+- **NumPy** is a Python library for arrays of numbers. Its loops run inside fast pre-built C code, so the same O(n) work can be **10–100× faster** than a Python loop.
+- First pick the right **algorithm** (shape of growth), then the fastest way to run it.
 
 ## Your turn: bubble sort (live) {.smaller}
 

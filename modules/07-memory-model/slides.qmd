@@ -426,11 +426,10 @@ print("c:", c)
 | Language | Numbers | Arrays / lists / objects |
 |---|---|---|
 | **C++** | value | value by default; `&` references and `*` pointers when you ask for them |
-| **C** | value | value (structs); arrays decay to pointers; only `*` / `&` |
 | **Python** | reference, but immutable | reference, mutable |
 | **Java / C#** | value | reference |
-| **MATLAB** | value | value (copy-on-write); `handle` classes are by reference |
-| **NumPy** | — | slicing gives **views**, which share memory |
+| **MATLAB** | value | value: changing a copy never changes the original |
+| **NumPy** | — | a slice **shares memory** with the original array |
 
 ::: {.small}
 Rule of thumb: *assignment and argument passing copy the arrow. Mutation follows the arrow.*

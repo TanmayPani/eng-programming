@@ -143,7 +143,7 @@ print(":::: {.columns}\n::: {.column width=\"50%\"}\n" + F + "python\n" + CODE.s
 Left: the ball moves with the *old* speed, then speeds up, so each fall gains a little energy and the peak climbs out of the box. A real ball can't do that, which makes **"energy never grows"** a perfect test. Right, the fix: speed first, then move, and put the ball back on the floor when it bounces.
 
 ::: {.notes}
-Left: the ball moves with the *old* speed, then speeds up, so every fall gains a little energy: it rises higher each bounce and leaves the box. A real ball can't gain energy, so "energy never grows" is a perfect test. Right: update the speed first, then move (semi-implicit Euler), and put the ball back on the floor when it bounces. The peak stays put.
+Left: the ball moves with the *old* speed, then speeds up, so every fall gains a little energy: it rises higher each bounce and leaves the box. A real ball can't gain energy, so "energy never grows" is a perfect test. Right: update the speed first, then move, and put the ball back on the floor when it bounces. The peak stays put.
 :::
 
 ## Reading a traceback
@@ -197,7 +197,7 @@ It's the scientific method, applied to code:
 **Rubber-duck debugging**: explain the code, line by line, out loud. You'll often hear the bug before you finish. This works just as well with an AI assistant: ask it to *explain* the code back to you before asking it to fix anything.
 :::
 
-## The debugger: memviz for real code
+## The debugger: step through real code
 
 - Add `breakpoint()` to a line, or click in the margin of VS Code. Execution **pauses** there.
 - The **Variables** panel shows the current frame's boxes, and the **Call Stack** panel shows the frames from module 06.
@@ -225,7 +225,7 @@ def read_thickness(text):
     return t
 ```
 
-- `raise` stops the program and explains what went wrong. `try` / `except` handles errors you **expect**, typically at the boundaries (files, user input).
+- `raise` stops the program and explains what went wrong. `try` / `except` handles errors you **expect**, typically where data comes in (files, user input).
 - **Never** write `except: pass`. It hides every bug, including the ones you haven't met yet.
 
 ## Tests: checks that run themselves {.smaller}
@@ -254,7 +254,7 @@ Run `pytest` and every function named `test_…` runs. `assert` stops with an er
 ## What to test
 
 - **Known answers**: a hand calc, a textbook example, a previous validated result.
-- **Laws and invariants**: conservation (energy never grows), symmetry, scaling, "the ball is never inside the floor".
+- **Laws and rules that must always hold**: conservation (energy never grows), symmetry, scaling, "the ball is never inside the floor".
 - **Edge cases**: zero, one item, an empty list, the largest size, the exact limit value.
 - **Bugs you've fixed**: write a test that fails *before* the fix, so the bug can't come back.
 

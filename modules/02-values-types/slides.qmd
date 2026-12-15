@@ -129,8 +129,8 @@ print("```{=html}\n" + bits("0.1 in binary, first 24 digits after the point", li
 
 The pattern `0011` (shaded every other time) repeats forever. The Patriot kept 24 bits and **chopped the rest**, so its "0.1" was 0.0999999046. A Python `float` keeps 52 bits: far better, still not exact.
 
-- 8 bits = 1 **byte**. A Python `int` grows as needed, so it's always exact; in C++ an `int` is usually 4 bytes and can **overflow**.
-- A `float` is 8 bytes: **sign · exponent · mantissa**, i.e. scientific notation in base 2, with about 16 significant digits.
+- 8 bits = 1 **byte**. A Python `int` grows as needed, so it's always exact; in C++ an `int` is usually 4 bytes, so past about 2 billion it wraps around to a negative number.
+- A `float` is 8 bytes: a number in scientific notation (like 2.1 × 10⁵), but in base 2, with about 16 significant digits.
 
 ## Floats are approximations
 
@@ -291,5 +291,5 @@ Answer: `return abs(measured - nominal) <= tol`. Discuss why `25.45` vs `25.40` 
 
 - Every value has a **type** (`int`, `float`, `bool`, `str`), and the type decides what operations mean.
 - **ints are exact; floats are approximations.** Small float errors accumulate; compare with a tolerance, never `==`.
-- Data from files and forms arrives as **text**. Convert it once, at the boundary.
+- Data from files and forms arrives as **text**. Convert it once, as soon as you read it.
 - The computer doesn't track **units**, so put them in your names.

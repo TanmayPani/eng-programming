@@ -207,8 +207,7 @@ print(slides("Rolling up an assembly", CODE, "python", [
 
 - **Assemblies and BOMs**: roll up mass, cost, part counts.
 - **File folders**: folders inside folders.
-- **JSON / XML / STEP files**: nested records. Most CAD exchange data is tree-shaped.
-- **Spatial searches**: octrees and bounding-volume trees, used in meshing and collision checks.
+- **STEP files and other data files**: records nested inside records.
 
 ::: {.keyidea}
 If the data contains *smaller versions of itself*, the code that processes it probably calls itself.
@@ -246,10 +245,10 @@ def fact_loop(n):
     return result
 ```
 
-- Anything recursive can be written with a loop, sometimes with your own explicit stack.
+- Anything recursive can be written with a loop, sometimes with your own list to remember where you were.
 - For **flat** problems (factorial, summing a list) a loop is simpler, and it can't overflow the stack.
 - For **tree-shaped** problems, recursion is usually far clearer.
-- Recursion can also **repeat work**. A naive recursive Fibonacci calls itself millions of times for `n = 30`. That cost is the subject of module 09.
+- Recursion can also **repeat work**. Some recursive functions solve the same small problem millions of times over. That cost is the subject of module 09.
 
 ## Your turn: change the search (live) {.smaller}
 

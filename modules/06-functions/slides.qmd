@@ -124,7 +124,7 @@ TypeError: poly() missing 1 required positional argument: 'size'
 
 Read it bottom-up: the last line says **what** went wrong, the frames above say **how we got there**: main program → `house` → `window`, where line 8 forgot `size`.
 
-## Scope: every frame has its own names
+## Every frame has its own names
 
 ::: {.predict}
 What does the last line print?
@@ -149,7 +149,7 @@ def f():
 y = f()
 print(size, y)
 """
-print(slides("Scope", CODE, "python", [
+print(slides("Every frame has its own names", CODE, "python", [
     Step("1-2", stack(("globals", {"size": 10, "f": F})), ""),
     Step("6,3", stack(("globals", {"size": 10, "f": F}), ("f", {"size": 99}), hl={"f.size"}),
          "Assigning inside a function creates a **new local** `size` in f's frame. The global `size` is untouched."),
@@ -168,7 +168,7 @@ def house(x, y, w):
     h = roof_height()     # NameError: name 'w' is not defined
 ```
 
-- `roof_height` sees only **its own frame** and the **globals**. `w` lives in *house's* frame.
+- `roof_height` sees only **its own frame** and the **globals** (the main program's variables). `w` lives in *house's* frame.
 - The fix is always the same: **pass what you need as parameters.**
 
 ```python
@@ -270,6 +270,6 @@ A street: `for k in range(5): house(-190 + k * 75, -100, 40 + k * 6)`. Point at 
 ## Takeaways
 
 - Each call gets a fresh **frame** on the **call stack**, which is pushed on call and popped on return.
-- Parameters and locals live in that frame. They're **private** to it and **disappear** on return.
+- Parameters, and variables created inside the function, live in that frame. They're **private** to it and **disappear** on return.
 - Only the **returned** value (and any side effects, like a drawing) survives. `print` is not `return`.
 - Pass inputs explicitly, and use keyword arguments and defaults for clarity.

@@ -367,7 +367,7 @@ Answer: forward(size); right(144) five times. Why 144: the exterior angle at eac
 
 ## Takeaways
 
-- **Memory** is labelled boxes, and the **CPU** runs one instruction at a time, in order. The robot's drawing is a side effect of boxes changing.
+- **Memory** is labelled boxes, and the **CPU** runs one instruction at a time, in order. The drawing appears because those boxes change.
 - `=` **stores a value in a box now**. It is not a live equation.
 - **`def` stores a recipe. A call runs it** with the inputs you give it. `return` hands one value back.
 - Functions build on functions. How a call works *inside* is module 06.
