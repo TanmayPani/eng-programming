@@ -4,7 +4,7 @@ subtitle: "Project: a thermostat"
 pyodide:
   packages: []
   resources:
-    - ../sim.py
+    - ../slide_tools.py
     - ../../src/memviz/scene.py
 ---
 
@@ -13,7 +13,7 @@ pyodide:
 import sys
 sys.dont_write_bytecode = True   # keep __pycache__ out of the files shipped to live cells
 sys.path.insert(0, "..")
-from sim import thermostat
+from slide_tools import thermostat
 from memviz import Row, Scene, Step, flat, slides
 
 RED, BLUE, GREY = "#d64545", "#2f6fde", "#cbd2d9"
@@ -60,7 +60,7 @@ print(":::: {.columns}\n::: {.column width=\"40%\"}\n```python\n" + DEMO.strip()
       "::: {.column width=\"60%\"}\n```{=html}\n" + ns["c"].html() + "\n```\n:::\n::::")
 ```
 
-Every minute the controller asks one question: *should the heater be on?* The answer depends on a **condition**. `thermostat(...)` repeats the question every minute (repeating is module 04); today is about the decision itself.
+Every minute the controller asks one question: *should the heater be on?* The answer depends on a **condition**. `thermostat(...)` is one of our slide tools: it asks `heater` the question every minute and draws the result (repeating is module 04). The `heater` function itself is ordinary Python, and today is about the decision inside it.
 
 ```{python}
 #| output: asis
@@ -203,7 +203,7 @@ if math.isclose(temp, 0.3, abs_tol=1e-9):
 **Modify:** (1) aim for 22 °C instead of 20 °C; (2) make the band narrower (±0.2 °C). What happens to the number of switches? (3) Swap the `if` and `elif` blocks. Does the order matter *here*? Why?
 
 ```{pyodide}
-from sim import thermostat
+from slide_tools import thermostat
 
 def heater(temp, on):
     if temp < 19.5:
@@ -225,7 +225,7 @@ thermostat(heater)
 Save energy at night: during minutes **80 to 160** aim for **16 °C**, otherwise **20 °C**. If `heater` takes a third parameter, `thermostat` passes the current minute.
 
 ```{pyodide}
-from sim import thermostat
+from slide_tools import thermostat
 
 def heater(temp, on, minute):
     night = ...      # True between minute 80 and 160

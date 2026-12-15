@@ -4,7 +4,7 @@ subtitle: "Project: a bouncing ball"
 pyodide:
   packages: []
   resources:
-    - ../sim.py
+    - ../slide_tools.py
     - ../../src/memviz/scene.py
 ---
 
@@ -13,7 +13,7 @@ pyodide:
 import sys
 sys.dont_write_bytecode = True   # keep __pycache__ out of the files shipped to live cells
 sys.path.insert(0, "..")
-from sim import Canvas
+from slide_tools import Canvas
 from memviz import Group, Row, Scene, Step, TraceTable, flat, slides
 
 BLUE, GHOST, FLOOR = "#2f6fde", "#b9cdf3", "#cbd2d9"
@@ -37,8 +37,8 @@ def ball_scene(ys, w=200, h=300):
 ```{python}
 #| output: asis
 DEMO = """
-c = Canvas(400, 300)
-c.rect(0, 282, 400, 18)  # floor
+screen = Canvas(400, 300)       # slide tool
+screen.rect(0, 282, 400, 18)    # floor
 
 x, y = 20, 30    # position
 v = 0            # speed down
@@ -49,16 +49,17 @@ for frame in range(240):
     if y > 270:  # floor?
         y = 270
         v = -0.8 * v  # bounce
-    c.circle(x, y)
-    c.frame()
+    # slide tool: draw this frame
+    screen.circle(x, y)
+    screen.frame()
 """
 ns = {"Canvas": Canvas}
 exec(DEMO, ns)
 print(":::: {.columns}\n::: {.column width=\"45%\"}\n```python\n" + DEMO.strip() + "\n```\n:::\n"
-      "::: {.column width=\"55%\"}\n```{=html}\n" + ns["c"].html() + "\n```\n:::\n::::")
+      "::: {.column width=\"55%\"}\n```{=html}\n" + ns["screen"].html() + "\n```\n:::\n::::")
 ```
 
-Every animation, every simulation, every game is this shape: **update the state a tiny bit, draw it, repeat.** The *repeat* is a **loop**: lines 7–14 run 240 times, and each pass draws one frame.
+Every animation, every simulation, every game is this shape: **update the state a tiny bit, draw it, repeat.** The *repeat* is a **loop**: lines 7–15 run 240 times, and each pass draws one frame. The `screen` lines are a slide tool (module 01) that does the drawing; the physics is ordinary Python.
 
 ```{python}
 #| output: asis
@@ -156,12 +157,13 @@ while bounces < 3:
         y = 270
         v = -0.8 * v
         bounces = bounces + 1
-    c.circle(200, y)
-    c.frame()
+    # slide tool: draw this frame
+    screen.circle(200, y)
+    screen.frame()
 """
 c = Canvas(400, 300, display_width=420)
 c.rect(0, 282, 400, 18)
-ns = {"c": c}
+ns = {"screen": c}
 exec(CODE, ns)
 c.text(20, 20, "bounces = 3: stop", name="done")
 c.frame(20)
@@ -213,15 +215,17 @@ How many balls, and in what order do they appear?
 CODE = """
 for row in range(3):
     for col in range(4):
-        c.dot(60 + col * 90,
-              60 + row * 90)
-        c.frame(8)
+        x = 60 + col * 90
+        y = 60 + row * 90
+        # slide tool
+        screen.dot(x, y)
+        screen.frame(8)
 """
 c = Canvas(400, 280, display_width=420)
-exec(CODE, {"c": c})
+exec(CODE, {"screen": c})
 c.frame(10)
 print(":::: {.columns}\n::: {.column width=\"45%\"}\n```python\n" + CODE.strip() + "\n```\n\n"
-      "`c.dot` leaves a mark that stays (unlike the moving `c.circle`).\n:::\n"
+      "`screen.dot` leaves a mark that stays (unlike the moving `screen.circle`).\n:::\n"
       "::: {.column width=\"55%\"}\n. . .\n\n```{=html}\n" + c.html() + "\n```\n\n"
       "**12**, row by row, left to right: the inner loop runs completely for *each* pass of the outer loop, so 3 × 4.\n:::\n::::")
 ```
@@ -235,9 +239,9 @@ Nested loops multiply: 100 × 100 is 10,000 passes. That cost is module 09.
 **Modify:** (1) make the ball bouncier (lose only 5% per bounce); (2) make gravity weaker, like the Moon; (3) count the bounces and `print` the count.
 
 ```{pyodide}
-from sim import Canvas
-c = Canvas(400, 300, display_width=380)
-c.rect(0, 282, 400, 18)
+from slide_tools import Canvas
+screen = Canvas(400, 300, display_width=380)
+screen.rect(0, 282, 400, 18)    # floor
 
 x, y, v = 20, 30, 0
 for frame in range(240):
@@ -247,9 +251,10 @@ for frame in range(240):
     if y > 270:
         y = 270
         v = -0.8 * v
-    c.circle(x, y)
-    c.frame()
-c
+    # slide tool: draw this frame
+    screen.circle(x, y)
+    screen.frame()
+screen
 ```
 
 ## Make: bounce off the walls
@@ -257,10 +262,9 @@ c
 The ball flies off the right edge. Give it a horizontal speed `vx` and make it **bounce off both walls** (x = 12 and x = 388), with no energy loss sideways. Run it for 600 frames.
 
 ```{pyodide}
-from sim import Canvas
-c = Canvas(400, 300, display_width=380)
-c.rect(0, 282, 400, 18)
-
+from slide_tools import Canvas
+screen = Canvas(400, 300, display_width=380)
+screen.rect(0, 282, 400, 18)    # floor
 x, y, v = 20, 30, 0
 vx = 4
 for frame in range(600):
@@ -270,13 +274,14 @@ for frame in range(600):
     if y > 270:
         y = 270
         v = -0.8 * v
-    c.circle(x, y)
-    c.frame()
-c
+    # slide tool: draw this frame
+    screen.circle(x, y)
+    screen.frame()
+screen
 ```
 
 ::: {.notes}
-Answer: x = x + vx; if x > 388 or x < 12: vx = -vx. Extension: two balls (x1, y1, v1 and x2, y2, v2) with different names: c.circle(x2, y2, name="ball2", color="crimson"). That's awkward with separate variables, which motivates lists (module 05) and objects (module 10).
+Answer: x = x + vx; if x > 388 or x < 12: vx = -vx. Extension: two balls (x1, y1, v1 and x2, y2, v2) with different names: screen.circle(x2, y2, name="ball2", color="crimson"). That's awkward with separate variables, which motivates lists (module 05) and objects (module 10).
 :::
 
 ## Takeaways

@@ -206,6 +206,41 @@ a, b = b, a
 :::
 ::::
 
+## Loading tools: `import` {.smaller}
+
+:::: {.columns}
+::: {.column width="45%"}
+```python
+# comes with Python
+from turtle import *
+setup(400, 300)
+forward(100)
+done()
+```
+
+```python
+# ours: only in these slides
+from slide_tools import thermostat
+thermostat(heater)
+```
+:::
+::: {.column width="55%"}
+Python comes with a big box of ready-made tools. A line starting with `import` loads one, so that you can use its commands.
+
+`turtle` is one of them: the pen robot comes with **every** copy of Python.
+
+From module 03 on you'll also see `slide_tools`. Those are small tools **we** wrote for these slides, so that you can watch your code work. They exist only here.
+
+::: {.keyidea}
+Whatever comes from `slide_tools` is ours: the import line names each tool. Everything else you type is ordinary Python, and works on any computer.
+:::
+:::
+::::
+
+::: {.notes}
+Students don't need to know how `import` works yet, only that it makes extra commands available. `setup(400, 300)` sets the drawing size; on a real computer it also opens the window. The point of the second box is so that nobody goes home and is confused when `from slide_tools import ...` fails: that line, and the one call it provides, are the only parts that won't work outside the slides.
+:::
+
 ## Your turn: draw a triangle (live) {.smaller}
 
 Predict the shape, then run it. The last line, `done()`, plays the drawing.
@@ -287,10 +322,9 @@ flowchart LR
 Some functions **do** something (`square` draws). Others **compute** something and hand it back with `return`:
 
 ```python
-def turn_angle(n):          # how far to turn at each corner of an n-sided shape
+def turn_angle(n):   # turn at each corner of an n-sided shape
     return 360 / n
-
-print(turn_angle(6))        # 60.0
+print(turn_angle(6))  # 60.0
 ```
 
 | Term | Meaning |

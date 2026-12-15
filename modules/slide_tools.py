@@ -1,7 +1,7 @@
-"""sim: tiny drawing and animation helpers for the course's live cells.
+"""slide_tools: small drawing and animation tools written for this course's slides.
 (The pen robot is in turtle.py: `from turtle import *`.)
 
-    from sim import Canvas
+    from slide_tools import Canvas
     c = Canvas(400, 300)
     for t in range(60):
         c.circle(200, 5 * t, 12)    # draw this frame...
@@ -22,7 +22,8 @@ except ImportError:  # in the browser: shipped as a plain file next to this pack
     sys.path.insert(0, "src/memviz")
     from scene import Scene
 
-__all__ = ["Bars", "Canvas", "Maze", "PALETTE", "pixel_art", "run", "shuffled", "thermostat"]
+__all__ = ["Bars", "Canvas", "PALETTE", "load_maze", "pixel_art", "run", "show_image", "show_maze",
+           "show_sort", "shuffled", "thermostat"]
 
 BLUE, INK, GREY = "#2f6fde", "#1f2933", "#cbd2d9"
 
@@ -64,11 +65,63 @@ _ART = {
 }
 
 
+# --- grids that remember their changes (modules 05 and 08) -------------------------
+# pixel_art() and load_maze() return an ordinary-looking list of lists. Each row quietly
+# records every `grid[r][c] = value`, so show_image() / show_maze() can replay the
+# changes afterwards, while the student's own code stays plain Python.
+class _Row(list):
+    def __setitem__(self, c, v):
+        super().__setitem__(c, v)
+        g = self._grid
+        if g is not None and isinstance(c, int):
+            r = next((i for i, row in enumerate(g) if row is self), None)
+            g._history.append(([list(row) for row in g], r, c))
+
+
+class _Grid(list):
+    def __init__(self, rows):
+        super().__init__()
+        self._history = []
+        for r in rows:
+            row = _Row(r)
+            row._grid = self
+            self.append(row)
+
+
+def _snapshot(grid):
+    return [list(row) for row in grid]
+
+
 def pixel_art(name):
     """A small picture as a list of rows; each row is a list of colour numbers.
     Names: "rocket", "heart", "tree"."""
     rows = [r.strip() for r in _ART[name].strip().splitlines()]
-    return [[0 if ch == "." else int(ch) for ch in r] for r in rows]
+    return _Grid([0 if ch == "." else int(ch) for ch in r] for r in rows)
+
+
+def show_image(img, *, size=300, display_width=400, fps=24):
+    """Show a picture (a list of rows of colour numbers, see PALETTE). If it came from
+    pixel_art(), every change your code made to it is replayed first, one pixel at a
+    time, with a yellow outline on the pixel being changed."""
+    rows, cols = len(img), max(len(r) for r in img)
+    c = Canvas(size, size * rows / cols, fps=fps, display_width=display_width)
+    history = getattr(img, "_history", [])
+    if history:
+        first = history[0][0]
+        c.pixels(first)
+        c.frame(12)
+        for snap, r, col in history:
+            c.pixels(snap)
+            if r is not None:
+                c.cursor(r, col)
+            c.frame()
+        c.scene.remove("cursor")
+    c.pixels(_snapshot(img))
+    c.frame(12)
+    return c
+
+
+_DOT_COLORS = ["#2f6fde", "#d64545", "#2e8b57", "#f0b429", "#8e44ad"]
 
 
 class Canvas:
@@ -129,6 +182,12 @@ class Canvas:
                         fill="none", stroke=color, stroke_width=4, smooth=False)
         return self
 
+    def draw(self, points, r=9):
+        """Draw each [x, y] in `points` as a coloured dot and record one frame."""
+        for k, (x, y) in enumerate(points):
+            self.circle(x, y, r, color=_DOT_COLORS[k % len(_DOT_COLORS)], name=f"d{k}")
+        return self.frame()
+
     def frame(self, times=1):
         self.scene.snap(times)
         return self
@@ -164,43 +223,51 @@ _MAZES = {
 MAZE_COLORS = {"#": INK, " ": "#ffffff", ".": BLUE, "x": "#cbd2d9", "E": "#2e8b57"}
 
 
-class Maze:
-    """A grid of characters: "#" wall, " " open, "E" exit. maze[r][c] reads a cell;
-    maze.mark(r, c, ch) writes one and records an animation frame. Marks: "." on the
-    current path, "x" dead end."""
+def load_maze(name="demo"):
+    """A maze as a list of rows of characters: "#" wall, " " open, "E" exit.
+    Names: "tiny", "demo"."""
+    return _Grid(list(r.strip()) for r in _MAZES[name].strip().splitlines())
 
-    def __init__(self, name="demo", *, cell=24, display_width=None, fps=10, stack_label=True):
-        self.grid = [list(r.strip()) for r in _MAZES[name].strip().splitlines()]
-        rows, cols = len(self.grid), len(self.grid[0])
+
+class show_maze:
+    """Replay every change your code made to a maze from load_maze(): "." cells in
+    blue (the path being explored), "x" in grey (dead ends). The counter shows how many
+    blue cells there are: one per call of a recursive solver that is still waiting."""
+
+    def __init__(self, maze, *, cell=24, display_width=None, fps=10, stack_label=True):
         self.cell, self.stack_label = cell, stack_label
+        rows, cols = len(maze), len(maze[0])
         extra = 34 if stack_label else 0
         self.canvas = Canvas(cols * cell, rows * cell + extra, fps=fps,
                              display_width=display_width or cols * cell)
-        self._draw()
+        history = getattr(maze, "_history", [])
+        start = history[0][0] if history else _snapshot(maze)
+        if history:   # the first recorded state is after the first change: undo it
+            _, r, c = history[0]
+            start = [list(row) for row in start]
+            start[r][c] = " "
+        self._draw(start)
         self.canvas.frame(4)
+        self.marks = []          # frame index after each change
+        for snap, _, _ in history:
+            self._draw(snap)
+            self.canvas.frame()
+            self.marks.append(len(self.canvas.scene.frames) - 1)
+        self._draw(_snapshot(maze))
+        self.canvas.frame(8)
 
-    def __getitem__(self, r):
-        return self.grid[r]
-
-    def _draw(self):
+    def _draw(self, grid):
         cv = self.canvas
-        for r, row in enumerate(self.grid):
+        for r, row in enumerate(grid):
             for c, v in enumerate(row):
                 cv.scene.rect(f"m-{r}-{c}", c * self.cell, r * self.cell, self.cell - 1,
                               self.cell - 1, fill=MAZE_COLORS.get(v, v), smooth=False)
         if self.stack_label:
-            n = sum(row.count(".") for row in self.grid)
-            cv.text(6, len(self.grid) * self.cell + 18, f"call stack: {n} frames",
+            n = sum(row.count(".") for row in grid)
+            cv.text(6, len(grid) * self.cell + 18, f"call stack: {n} frames",
                     name="depth", size=16)
 
-    def mark(self, r, c, ch):
-        self.grid[r][c] = ch
-        self._draw()
-        self.canvas.frame()
-        return self
-
     def html(self, mode="auto"):
-        self.canvas.frame(8)
         return self.canvas.html(mode)
 
     def _repr_html_(self):
@@ -229,16 +296,22 @@ class Bars:
         self.canvas.frame(8)
 
     def _draw(self, hl):
-        n, top = len(self.xs), max(self.xs)
+        vals = [int(v) for v in self.xs]          # plain ints: drawing isn't a comparison
+        n, top = len(vals), max(vals)
         bw = (self.w - 20) / n
         base = self.h - 8
-        for i, v in enumerate(self.xs):
+        for i, v in enumerate(vals):
             bh = (base - 60) * v / top
             self.canvas.scene.rect(f"bar{v}", 10 + i * bw, base - bh, bw - 2, bh, smooth=False,
                                    fill="#d64545" if i in hl else "#2f6fde")
         self.canvas.text(10, 18, self.title, name="title", size=17)
         self.canvas.text(10, 42, f"comparisons: {self.count}", name="count", size=15,
                          color="#52606d")
+
+    def look_values(self, a, b):
+        """Record one comparison of the two values a and b (found by identity)."""
+        idx = [k for k, v in enumerate(self.xs) if v is a or v is b]
+        self.look(*idx[:2]) if len(idx) >= 2 else self.look(-1, -1)
 
     def look(self, i, j):
         """Record one comparison of xs[i] with xs[j]."""
@@ -258,6 +331,45 @@ class Bars:
 
     def _repr_html_(self):
         return self.html()
+
+
+class _Num(int):
+    """An int that tells the current show_sort() every time it is compared."""
+    _bars = None
+
+    def _seen(self, other):
+        if _Num._bars is not None:
+            _Num._bars.look_values(self, other)
+
+    def __lt__(self, other):
+        self._seen(other)
+        return int(self) < int(other)
+
+    def __le__(self, other):
+        self._seen(other)
+        return int(self) <= int(other)
+
+    def __gt__(self, other):
+        self._seen(other)
+        return int(self) > int(other)
+
+    def __ge__(self, other):
+        self._seen(other)
+        return int(self) >= int(other)
+
+
+def show_sort(sort, numbers=None, *, n=24, title=None, width=300, display_width=400):
+    """Run your sorting function on a list (`numbers`, or the numbers 1..n shuffled)
+    and animate it: one frame per comparison your code makes, the two numbers being
+    compared in red. Your function is ordinary Python; the numbers do the counting."""
+    xs = [_Num(v) for v in (numbers if numbers is not None else shuffled(n))]
+    bars = Bars(xs, title or sort.__name__, width=width, display_width=display_width)
+    _Num._bars = bars
+    try:
+        sort(xs)
+    finally:
+        _Num._bars = None
+    return bars
 
 
 # --- module 10: a world of objects ----------------------------------------------

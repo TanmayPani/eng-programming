@@ -4,7 +4,7 @@ subtitle: "Project: a house from nested functions"
 pyodide:
   packages: []
   resources:
-    - ../sim.py
+    - ../slide_tools.py
     - ../turtle.py
     - ../../src/memviz/scene.py
 ---

@@ -4,7 +4,7 @@ subtitle: "Project: pixel art"
 pyodide:
   packages: []
   resources:
-    - ../sim.py
+    - ../slide_tools.py
     - ../../src/memviz/scene.py
 ---
 
@@ -13,7 +13,7 @@ pyodide:
 import sys
 sys.dont_write_bytecode = True   # keep __pycache__ out of the files shipped to live cells
 sys.path.insert(0, "..")
-from sim import Canvas, pixel_art
+from slide_tools import Canvas, pixel_art, show_image
 from memviz import Diagram, Ref, Row, Step, slides
 
 def heap_only(*objs, width=760, cell_w=80):
@@ -48,22 +48,17 @@ for r in range(len(img)):
     for c in range(len(img[r])):
         old = img[r][c]
         img[r][c] = new[old]
-        screen.pixels(img)
-        screen.cursor(r, c)
-        screen.frame()
+
+show_image(img)
 """
-screen = Canvas(300, 300, fps=24, display_width=400)
-img0 = pixel_art("rocket")
-screen.pixels(img0)
-screen.frame(12)
-exec(DEMO, {"pixel_art": pixel_art, "screen": screen})
-screen.scene.remove("cursor")
-screen.frame(12)
+ns = {"pixel_art": pixel_art, "show_image": show_image}
+exec(DEMO.replace("show_image(img)", "screen = show_image(img)"), ns)
+screen = ns["screen"]
 print(":::: {.columns}\n::: {.column width=\"50%\"}\n```python\n" + DEMO.strip() + "\n```\n:::\n"
       "::: {.column width=\"50%\"}\n```{=html}\n" + screen.html() + "\n```\n:::\n::::")
 ```
 
-A picture is just a **grid of numbers**: one number per pixel, one list per row. The program visits every pixel, looks up its new colour in a **dictionary**, and writes it back. Photos, CT scans, FEA meshes and spreadsheets are all collections like this, only bigger.
+A picture is just a **grid of numbers**: one number per pixel, one list per row. The program visits every pixel, looks up its new colour in a **dictionary**, and writes it back. The last line, `show_image(img)`, is one of our slide tools: it replays every change the loop made. Photos, CT scans, FEA meshes and spreadsheets are all collections like this, only bigger.
 
 ```{python}
 #| output: asis
@@ -251,16 +246,13 @@ Every row has the same keys. A list of dicts is a table: the shape almost every 
 **Modify:** (1) make one window pixel (row 3, column 4) purple (colour 7), then the whole window; (2) flip it upside down with `img.reverse()`; (3) try `pixel_art("heart")` or `"tree"`.
 
 ```{pyodide}
-from sim import Canvas, pixel_art
+from slide_tools import pixel_art, show_image
 
 img = pixel_art("rocket")
 print(len(img), "rows,", len(img[0]), "columns")
 print("row 3:", img[3])
 
-screen = Canvas(300, 300, display_width=400)
-screen.pixels(img)
-screen.frame()
-screen
+show_image(img)
 ```
 
 ::: {.notes}
@@ -272,16 +264,13 @@ screen
 Mirror the picture **left ↔ right**: every row reversed. Then make a **negative**: swap 0 (white) and 1 (ink) everywhere, using a dict.
 
 ```{pyodide}
-from sim import Canvas, pixel_art
+from slide_tools import pixel_art, show_image
 
 img = pixel_art("rocket")
 # TODO: mirror every row
 # TODO: swap = {0: 1, 1: 0, ...}; apply to every pixel
 
-screen = Canvas(300, 300, display_width=400)
-screen.pixels(img)
-screen.frame()
-screen
+show_image(img)
 ```
 
 ::: {.notes}

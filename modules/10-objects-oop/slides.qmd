@@ -4,7 +4,7 @@ subtitle: "Project: a world of objects"
 pyodide:
   packages: []
   resources:
-    - ../sim.py
+    - ../slide_tools.py
     - ../../src/memviz/scene.py
 ---
 
@@ -13,7 +13,7 @@ pyodide:
 import sys
 sys.dont_write_bytecode = True   # keep __pycache__ out of the files shipped to live cells
 sys.path.insert(0, "..")
-from sim import Canvas, run
+from slide_tools import Canvas, run
 from memviz import Diagram, Ref, Row, Step, slides
 
 COLORS = ["#2f6fde", "#d64545", "#2e8b57", "#f0b429", "#8e44ad", "#e8710a", "#0f9d9a", "#1f2933"]
@@ -76,7 +76,7 @@ exec(DEMO.replace("run(balls)", "world = run(balls, display_width=400)"), ns)
 print(two_cols(DEMO, ns["world"].html()))
 ```
 
-Module 04 bounced **one** ball with loose variables `y` and `v`. Eight balls would need dozens of variables kept in step. Instead, the class says once what *a* ball is: its data (`x`, `y`, `vx`, `vy`, `color`) and what it can do (`step`). Then make as many as you like.
+Module 04 bounced **one** ball with loose variables `y` and `v`. Eight balls would need dozens of variables kept in step. Instead, the class says once what *a* ball is: its data (`x`, `y`, `vx`, `vy`, `color`) and what it can do (`step`). Then make as many as you like. (`run` is a slide tool: it calls `step` on every ball, frame after frame, and draws them.)
 
 ## Template and instances
 
@@ -256,7 +256,7 @@ Most libraries you'll meet are built from classes: you create an object, then ca
 **Modify:** (1) add three more balls; (2) make the floor bouncier, then deader; (3) give `Ball` a `color` attribute (`run` uses it if it's there); (4) the balls drift off the sides: add walls.
 
 ```{pyodide}
-from sim import run
+from slide_tools import run
 
 class Ball:
     def __init__(self, x, vx):
@@ -279,7 +279,7 @@ run(balls)
 Write a class `Crate` that falls like a ball but **stops dead** on the floor, and draws itself as a 30 × 30 square with `screen.rect(x, y, 30, 30)`. Then run a world with balls **and** crates in one list.
 
 ```{pyodide}
-from sim import run
+from slide_tools import run
 
 class Crate:
     def __init__(self, x):

@@ -4,7 +4,7 @@ subtitle: "Project: a sorting race"
 pyodide:
   packages: []
   resources:
-    - ../sim.py
+    - ../slide_tools.py
     - ../../src/memviz/scene.py
 ---
 
@@ -14,7 +14,7 @@ import random
 import sys
 sys.dont_write_bytecode = True   # keep __pycache__ out of the files shipped to live cells
 sys.path.insert(0, "..")
-from sim import Bars, Canvas, shuffled
+from slide_tools import Canvas, show_sort
 from memviz import Diagram, Group, Row, Step, flat, slides
 
 SIZES = [3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 30]   # metric thread sizes, sorted
@@ -42,40 +42,38 @@ DEMO = """
 def bubble(xs):
     for end in range(len(xs) - 1, 0, -1):
         for i in range(end):
-            bars.look(i, i + 1)
             if xs[i] > xs[i + 1]:
                 xs[i], xs[i+1] = xs[i+1], xs[i]
 
-bubble(shuffled(24))
+show_sort(bubble)
 """
-xs = shuffled(24)
-bars = Bars(xs, "bubble sort", width=240)
-exec(DEMO.replace("shuffled(24)", "xs"), {"bars": bars, "xs": xs})
+ns = {"show_sort": show_sort}
+exec(DEMO.replace("show_sort(bubble)",
+                  'bars = show_sort(bubble, title="bubble sort", width=240, display_width=240)'), ns)
+bars = ns["bars"]
 
-ys = shuffled(24)
-merge = Bars(ys, "merge sort", width=240)
-def msort(lo, hi):
-    if hi - lo < 2:
-        return
-    mid = (lo + hi) // 2
-    msort(lo, mid)
-    msort(mid, hi)
-    left, right, out = ys[lo:mid], ys[mid:hi], []
-    i = j = 0
-    while i < len(left) and j < len(right):
-        merge.look(lo + i, mid + j)
-        if left[i] <= right[j]:
-            out.append(left[i]); i += 1
-        else:
-            out.append(right[j]); j += 1
-    ys[lo:hi] = out + left[i:] + right[j:]
-    merge.show()
-msort(0, len(ys))
+def merge_sort(ys):
+    def msort(lo, hi):
+        if hi - lo < 2:
+            return
+        mid = (lo + hi) // 2
+        msort(lo, mid)
+        msort(mid, hi)
+        left, right, out = ys[lo:mid], ys[mid:hi], []
+        i = j = 0
+        while i < len(left) and j < len(right):
+            if left[i] <= right[j]:
+                out.append(left[i]); i += 1
+            else:
+                out.append(right[j]); j += 1
+        ys[lo:hi] = out + left[i:] + right[j:]
+    msort(0, len(ys))
+merge = show_sort(merge_sort, title="merge sort", width=240, display_width=240)
 print(":::: {.columns}\n::: {.column width=\"50%\"}\n```python\n" + DEMO.strip() + "\n```\n:::\n"
       "::: {.column width=\"50%\"}\n```{=html}\n" + Row(bars, merge).html() + "\n```\n:::\n::::")
 ```
 
-The same 24 numbers, sorted two ways; every frame is **one comparison**. Bubble sort compares neighbours and swaps them, pass after pass: **276** comparisons. Merge sort sorts each half, then merges the two sorted halves: **78**. Both are correct. Only one of them is still fine when the list has a million items.
+The same 24 numbers, sorted two ways; every frame is **one comparison** (`show_sort` is one of our slide tools: it runs your function and draws each comparison it makes). Bubble sort compares neighbours and swaps them, pass after pass: **276** comparisons. Merge sort sorts each half, then merges the two sorted halves: **78**. Both are correct. Only one of them is still fine when the list has a million items.
 
 ## Why merge sort wins
 
@@ -260,21 +258,18 @@ total = (xs ** 2).sum()   # NumPy: same loop, done in C
 
 ## Your turn: bubble sort (live) {.smaller}
 
-**Modify:** (1) predict the count for 48 items, then check. (2) Give it an already sorted list, `list(range(1, 25))`. It still does 276 comparisons: add a `swapped` flag and stop when a pass makes no swaps.
+**Modify:** (1) predict the count for 48 items, then check with `show_sort(bubble, n=48)`. (2) Give it an already sorted list: `show_sort(bubble, list(range(1, 25)))`. It still does 276 comparisons: add a `swapped` flag and stop when a pass makes no swaps.
 
 ```{pyodide}
-from sim import Bars, shuffled
+from slide_tools import show_sort
 
-xs = shuffled(24)
-bars = Bars(xs, "bubble sort", display_width=400)
+def bubble(xs):
+    for end in range(len(xs) - 1, 0, -1):
+        for i in range(end):
+            if xs[i] > xs[i + 1]:
+                xs[i], xs[i+1] = xs[i+1], xs[i]
 
-for end in range(len(xs) - 1, 0, -1):
-    for i in range(end):
-        bars.look(i, i + 1)
-        if xs[i] > xs[i + 1]:
-            xs[i], xs[i+1] = xs[i+1], xs[i]
-
-bars
+show_sort(bubble)
 ```
 
 ::: {.notes}

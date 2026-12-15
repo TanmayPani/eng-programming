@@ -22,7 +22,7 @@ Always run Quarto through `uv run` so it picks up the project venv (and `memviz`
 | `index.qmd` | course map (generated from `modules/_index.json`: title + project per module) |
 | `modules/NN-slug/slides.qmd` | one reveal.js deck per module, 01–11, each opening with an animated project (see `modules/_index.json`) |
 | `modules/turtle.py` | the pen robot, with the same commands as Python's `turtle` (`from turtle import *`), so student code runs unchanged on a desktop |
-| `modules/sim.py` | other student-facing helpers for live cells: frame-by-frame `Canvas`, `Maze`, `Bars`, `run`, … |
+| `modules/slide_tools.py` | other student-facing helpers for live cells: `Canvas`, `thermostat`, `show_image`, `show_maze`, `show_sort`, `run`, … |
 | `modules/_metadata.yml` | shared deck settings (`live-revealjs` format, theme, size) |
 | `theme.scss` | deck theme + `.keyidea` / `.predict` callouts |
 | `src/memviz/` | memory-diagram generator for auto-animate step-throughs |
@@ -61,7 +61,7 @@ print(slides("Aliasing", "a = [0, 1]\nb = a\nb.append(2)", "python", [
   `uv run python -m memviz --demo scene --out demo.html` (animated scene).
 - `Row(a, b)` puts renderables side by side (e.g. a scene next to memory); `Group` stacks them.
 
-## Animated scenes (memviz `Scene`) and live cells (`sim`)
+## Animated scenes (memviz `Scene`) and live cells (`slide_tools`)
 
 `Scene(w, h)` records frames of shapes from a real Python run and renders them as an SVG that
 animates itself with generated CSS `@keyframes` when the slide becomes current (and replays on re-entry):
@@ -80,7 +80,7 @@ print("```{=html}\n" + s.html("auto") + "\n```")
   Position and rotation animate smoothly; fill/stroke/opacity too. Pass `smooth=False` for jumps.
 - Shapes carry no `data-id`: reveal's auto-animate would fight the CSS transforms.
 
-`modules/sim.py` wraps `Scene` for students. The same code runs when the slides are built and in
+`modules/slide_tools.py` wraps `Scene` for students. The same code runs when the slides are built and in
 the browser, so a slide's demo is produced by exactly the code shown next to it:
 
 - Pen robot (`modules/turtle.py`, shadowing Python's own `turtle`, which can't run in a browser):
@@ -88,24 +88,33 @@ the browser, so a slide's demo is produced by exactly the code shown next to it:
   `setheading`, `speed`, … and `done()` on the last line, which shows the drawing and starts the next
   one fresh. Only use names that real turtle has. On a slide, `turtle.trace(code)` runs code statement by statement and returns the robot plus each
   statement's line range, frame index, robot state and variables, for building step-throughs (module 01).
-- `Canvas`: `c.circle(x, y)` (a moving ball), `c.dot(x, y)` (a mark that stays), `c.rect`, `c.line`,
-  `c.text`, then `c.frame()`; `c` on the last line plays it (module 04).
+- `Canvas` (call it `screen` in student code): `screen.circle(x, y)` (a moving ball), `screen.dot(x, y)`
+  (a mark that stays), `screen.rect`, `screen.line`, `screen.text`, then `screen.frame()`; `screen.draw(points)`
+  draws a list of `[x, y]` dots and records a frame; `screen` on the last line plays it (modules 04, 07).
 - `thermostat(decide)` simulates a heated room (module 03).
-- `pixel_art(name)` and `c.pixels(img)` / `c.cursor(r, c)` draw a 2D list of colour numbers (module 05).
+- `pixel_art(name)` returns a 2D list of colour numbers; `show_image(img)` replays every change the
+  student's plain loops made to it, then shows the result (module 05).
 - `trace(code, show_stack=True, stack_panel=x, origin=(…))` draws a live call-stack
   panel beside the robot (module 06).
-- `Maze(name)`: `m[r][c]` reads a cell, `m.mark(r, c, ".")` writes one and records a frame (module 08).
-- `Bars(xs, title)`: call `bars.look(i, j)` at every comparison; `shuffled(n)` (module 09).
+- `load_maze(name)` returns a list of lists of characters; the student writes `maze[r][c] = "."`
+  in plain Python and `show_maze(maze)` replays the changes (module 08).
+- `show_sort(sort, numbers=None, n=24)` runs a plain sorting function on shuffled numbers that count
+  their own comparisons, and animates each one (module 09).
 - `run(things)` calls `step()` on every object each frame and draws it with its own `draw(screen)`
   or as a circle at `(x, y)` (modules 10–11).
 
-A deck whose live cells use `sim` needs this front matter (the files are also listed under
+Keep the student's code ordinary Python: a slide tool goes at the edge (an import at the top, one
+`show_…` call at the end). Where drawing has to happen inside a loop, put it in its own group under a
+`# slide tool: …` comment. Module 01's "Loading tools: `import`" slide tells students that any line
+mentioning `slide_tools` is ours and won't exist on their own computer.
+
+A deck whose live cells use `slide_tools` needs this front matter (the files are also listed under
 `project: resources` in `_quarto.yml`):
 
 ```yaml
 pyodide:
   resources:
-    - ../sim.py          # and/or ../turtle.py
+    - ../slide_tools.py          # and/or ../turtle.py
     - ../../src/memviz/scene.py
 ```
 
@@ -114,7 +123,7 @@ and slides never scroll. Keep live-cell lines under about 52 characters and cell
 16 lines (18 at most, with a one-line prompt) so they fit 1280×720.
 
 In the deck's setup cell, set `sys.dont_write_bytecode = True` before `sys.path.insert(0, "..")`
-and `import sim`, so no `__pycache__` ends up in the files sent to the browser.
+and `import slide_tools`, so no `__pycache__` ends up in the files sent to the browser.
 
 Don't put a `##` heading directly before a `slides(...)` cell: it makes an empty slide. Step slides fit about 36 characters of code per line at the default 45% code column.
 
