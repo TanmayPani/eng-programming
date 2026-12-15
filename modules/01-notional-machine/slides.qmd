@@ -274,7 +274,7 @@ print(slides("Defining vs. calling", FN, "python", [
 ], code_width=30))
 ```
 
-## A function is a black box
+## Inputs in, a result out
 
 ```{mermaid}
 %%| fig-width: 9
@@ -300,7 +300,7 @@ print(turn_angle(6))        # 60.0
 | **`return`** | the single result that comes back to the caller |
 
 ::: {.notes}
-Keep the box closed for now. What happens *inside* a call (where `size` lives, and why the function can't see your other variables) is module 06, once students have the memory model to see it.
+Every line of the recipe is right there to read. What we leave for module 06 is the machinery of the call itself: where `size` lives, and why the function can't see your other variables. That needs the memory model first.
 :::
 
 ## Functions use functions

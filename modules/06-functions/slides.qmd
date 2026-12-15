@@ -51,10 +51,10 @@ print(":::: {.columns}\n::: {.column width=\"38%\"}\n```python\n" + DEMO.strip()
       "Watch the **call stack** on the right: every call adds a frame, every return removes it.\n:::\n::::")
 ```
 
-## Opening the black box
+## What happens during a call
 
 ::: {.keyidea}
-In module 01 a function was a black box: inputs go in, something comes out. Now we open it up and look at what happens inside during the **call**.
+Since module 01 you've read every line of the functions you wrote: inputs go in, the steps run, a result comes back. What you haven't seen yet is the **call** itself: what the computer sets up to run those steps, and what it throws away afterwards.
 :::
 
 Three questions this module answers:
