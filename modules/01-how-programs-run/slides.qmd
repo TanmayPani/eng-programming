@@ -52,7 +52,7 @@ print(":::: {.columns}\n::: {.column width=\"38%\"}\n```python\n" + DEMO.strip()
       "::: {.column width=\"62%\"}\n```{=html}\n" + demo.html("auto") + "\n```\n:::\n::::")
 ```
 
-It knows only a handful of instructions: `forward`, `left`, `right`, `penup`, `pendown`. They're the commands of Python's own **turtle** module, so everything you write here also runs on your own computer. By the end of this module you'll have written programs like this one, and you'll know exactly what the machine does at each line.
+It knows only a handful of instructions: `forward`, `left`, `right`, `penup`, `pendown`. They're the commands of **turtle**, a drawing toolkit that comes with Python, so everything you write here also runs on your own computer. By the end of this module you'll have written programs like this one, and you'll know exactly what the machine does at each line.
 
 ## The robot is a tiny computer
 
@@ -65,6 +65,7 @@ flowchart LR
 ```
 
 - The **program** is a list of instructions, run **top to bottom, one at a time**.
+- The **CPU** (the processor) is the part that carries them out.
 - **Memory** is a long row of numbered boxes, and each box's number is its *address*. The robot keeps its position `x`, `y`, its `heading` and its `pen` in boxes.
 - A **variable** is a *name* we stick on a box.
 
@@ -89,7 +90,7 @@ notes = [
     "Facing up now, so `forward` changes `y`.",
     "`penup()` flips one box. The picture doesn't change *yet*…",
     "",
-    "…but now the robot moves **without drawing**: the dotted path only shows where it went, the paper stays blank. Every instruction reads and writes boxes; the drawing is just a side effect.",
+    "…but now the robot moves **without drawing**: the dotted path only shows where it went, the paper stays blank. Every instruction reads and writes boxes; the drawing is just what those changes look like.",
 ]
 hl = [{"x"}, {"heading"}, {"y"}, {"pen"}, {"heading"}, {"x"}]
 print(slides("One instruction at a time", CODE, "python", [
@@ -203,8 +204,24 @@ Every language uses this pattern. Python also has a one-line shortcut:
 ```python
 a, b = b, a
 ```
+
+Python works out the whole right side first (7, 3), then stores both values at once.
 :::
 ::::
+
+## Reading Python code {.smaller}
+
+```python
+# a comment: a note for humans
+side = 150          # Python ignores everything after #
+forward(side)       # a command, then its input in brackets
+penup()             # no input, but the brackets stay
+print(side * 2)     # shows 300 under the code
+```
+
+- **`#`** starts a **comment**. Python skips everything from `#` to the end of the line, so comments are where we explain the code to people.
+- A **command** is a name followed by its inputs in round brackets: `forward(side)`. A command with no inputs still needs its brackets: `penup()`.
+- **`print(...)`** shows a value as text below the code. It's the simplest way to look inside a running program.
 
 ## Loading tools: `import` {.smaller}
 
@@ -263,7 +280,7 @@ done()
 
 To draw three squares we'd type `forward` / `left` **24 times**. Copy-paste is how bugs are born: change the size and you must find every copy.
 
-Instead, give the instructions a name **once**:
+Instead, give the instructions a name **once**. The **indented** lines (pushed 4 spaces to the right) are the recipe: indentation is how Python knows which lines belong to `def square`.
 
 ```python
 def square(size):
@@ -363,7 +380,7 @@ An equilateral triangle: `triangle` calls `turn_angle(3)`, which returns `120.0`
 
 ## Your turn: a hexagon (live) {.smaller}
 
-Write `hexagon(size)` using `turn_angle`, then draw two hexagons of different sizes. Notice how tedious "six times" is to type: module 04 (loops) fixes that.
+Write `hexagon(size)` using `turn_angle`, then draw two hexagons of different sizes. (`...` marks the gap for you to fill in.) Notice how tedious "six times" is to type: module 04 (loops) fixes that.
 
 ```{pyodide}
 from turtle import *

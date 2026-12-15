@@ -50,6 +50,7 @@ demo, _ = trace(DEMO, show_stack=True, width=640, height=330, origin=(230, 165),
                 stack_panel=380, display_width=720, speed=10)
 print(":::: {.columns}\n::: {.column width=\"38%\"}\n```python\n" + DEMO.strip() + "\n```\n:::\n"
       "::: {.column width=\"62%\"}\n```{=html}\n" + demo.html() + "\n```\n\n"
+      "`goto(x, y)` is another turtle command: it moves the robot straight to the point (x, y), where (0, 0) is the middle of the paper. "
       "One call, `house(...)`, fans out into calls of `poly` and `window`, which call `poly` again. "
       "Watch the **call stack** on the right: every call adds a frame, every return removes it.\n:::\n::::")
 ```
@@ -97,7 +98,7 @@ print(slides("The call stack", CODE, "python", [
     Step("1-10", Row(pic(f0), stack(("globals", G), width=420)),
          "`def` stores two recipes. Nothing has run yet."),
     Step("12,6-9", Row(pic(f1), stack(("globals", G), ("window", W), width=420)),
-         "The call creates a **new frame**: fresh boxes for `x`, `y`, `s`, filled with the arguments."),
+         "The call creates a **new frame**: fresh boxes for `x`, `y`, `s`, filled with the **arguments** (the values written in the call: -40, -40, 80). This kind of frame is a set of boxes for one call, not an animation frame like in module 04."),
     Step("10,1-4", Row(pic(f2), stack(("globals", G), ("window", W), ("poly", {"n": 4, "size": 80, "i": 0}),
                                      width=420, hl={"poly.n", "poly.size"})),
          "`window` calls `poly`, so another frame is **pushed** onto the stack (drawn at the bottom). The loop variable `i` lives in poly's frame too."),
@@ -106,11 +107,11 @@ print(slides("The call stack", CODE, "python", [
     Step("10", Row(pic(f3), stack(("globals", G), ("window", W), width=420)),
          "…`poly` returns and its frame is **destroyed** (popped): `n`, `size`, `i` are gone."),
     Step("12", Row(pic(f3), stack(("globals", G), width=420)),
-         "`window` returns too. Only the **drawing** (a side effect) remains."),
+         "`window` returns too. Only the **drawing** remains."),
 ], code_width=40))
 ```
 
-## Why a stack?
+## Why a stack? {.smaller}
 
 - Each call **pushes** a frame, and each return **pops** it. The last one in is the first one out, like a stack of plates.
 - The active frame is always the **newest** one.
@@ -127,7 +128,7 @@ Traceback (most recent call last):
 TypeError: poly() missing 1 required positional argument: 'size'
 ```
 
-Read it bottom-up: the last line says **what** went wrong, the frames above say **how we got there**: main program → `house` → `window`, where line 8 forgot `size`.
+Read it bottom-up: the last line says **what** went wrong, the frames above say **how we got there**: main program → `house` → `window`, where line 8 forgot `size`. (`<module>` is Python's name for the main program. A *positional argument* is an input given by its position: two slides on.)
 
 ## Every frame has its own names
 
@@ -201,7 +202,7 @@ poly(6, 80)                      # positional: size = 80
 poly(n=5, turn="right", size=30) # by name, any order
 ```
 
-- **Keyword arguments** make calls self-documenting. Prefer them when there are more than about 3 inputs.
+- **Keyword arguments** make calls easy to read. Prefer them when there are more than about 3 inputs.
 - **Defaults** are for the common case. Parameters with defaults go last.
 
 ## return vs print {.smaller}
@@ -223,7 +224,7 @@ A + 1
 It prints `200`, then crashes with `TypeError: unsupported operand type(s) for +: 'NoneType' and 'int'`.
 
 - `print` **shows** a value to a human. `return` **hands it back** to the code.
-- A function with no `return` returns `None`, which means "nothing". `poly` returns `None` too: it's called for its *side effect*, the drawing.
+- A function with no `return` returns `None`, which means "nothing". `poly` returns `None` too: we call it for what it *does* (draw), not for a result. A change a function makes outside itself, like a drawing, is called a **side effect**.
 - A **pure function** only computes from its inputs and returns a result: no printing, no drawing, no changing things outside. Pure functions are the easiest to test and reuse.
 
 ## Your turn: change the house (live) {.smaller}

@@ -59,7 +59,7 @@ print(":::: {.columns}\n::: {.column width=\"45%\"}\n```python\n" + DEMO.strip()
       "::: {.column width=\"55%\"}\n```{=html}\n" + ns["screen"].html() + "\n```\n:::\n::::")
 ```
 
-Every animation, every simulation, every game is this shape: **update the state a tiny bit, draw it, repeat.** The *repeat* is a **loop**: lines 7–15 run 240 times, and each pass draws one frame. The `screen` lines are a slide tool (module 01) that does the drawing; the physics is ordinary Python.
+Every animation, every simulation, every game is this shape: **change the numbers a tiny bit, draw them, repeat.** The *repeat* is a **loop**: `range(240)` counts 0, 1, 2, … 239, so lines 7–15 run 240 times, and each pass draws one frame. `x, y = 20, 30` sets two names at once (the shortcut from module 01's swap). The `screen` lines are a slide tool that does the drawing: in `screen.circle(x, y)` the dot means *the `circle` command that belongs to `screen`*. The physics is ordinary Python.
 
 ```{python}
 #| output: asis
@@ -84,7 +84,7 @@ NOTES = {
 }
 y, v, rows, ys = 30, 0, [], [30]
 steps = [Step("1-2", Row(ball_scene(ys), Group(mem(y=30, v=0), TraceTable(H, []))),
-              "Set up the state: a position and a speed. Nothing repeats yet.")]
+              "Set up the starting values: a position and a speed. Nothing repeats yet.")]
 for f in range(8):
     v = v + 10
     y = y + v
@@ -122,7 +122,7 @@ The table on the last slides is the most useful debugging tool you'll learn: **o
 A variable that **builds up** a result across passes: a count, a sum, a maximum.
 
 ```python
-bounces = 0                  # 1. start from the neutral value
+bounces = 0                  # 1. start at 0
 lowest_v = 0
 for frame in range(240):
     v = v + 0.5
@@ -236,7 +236,7 @@ Nested loops multiply: 100 × 100 is 10,000 passes. That cost is module 09.
 
 ## Your turn: change the physics (live) {.smaller}
 
-**Modify:** (1) make the ball bouncier (lose only 5% per bounce); (2) make gravity weaker, like the Moon; (3) count the bounces and `print` the count.
+The last line, `screen` on its own, shows the animation. **Modify:** (1) make the ball bouncier (lose only 5% per bounce); (2) make gravity weaker, like the Moon; (3) count the bounces and `print` the count.
 
 ```{pyodide}
 from slide_tools import Canvas

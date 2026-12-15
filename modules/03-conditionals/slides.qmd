@@ -60,7 +60,7 @@ print(":::: {.columns}\n::: {.column width=\"40%\"}\n```python\n" + DEMO.strip()
       "::: {.column width=\"60%\"}\n```{=html}\n" + ns["c"].html() + "\n```\n:::\n::::")
 ```
 
-Every minute the controller asks one question: *should the heater be on?* The answer depends on a **condition**. `thermostat(...)` is one of our slide tools: it asks `heater` the question every minute and draws the result (repeating is module 04). The `heater` function itself is ordinary Python, and today is about the decision inside it.
+Every minute the controller asks one question: *should the heater be on?* The answer depends on a **condition**. `thermostat(...)` is one of our slide tools: it asks `heater` the question every minute and draws the result (repeating is module 04). The `heater` function itself is ordinary Python, and today is about the decision inside it. Notice there are no brackets after `heater` in `thermostat(heater)`: we hand over the function itself, and `thermostat` calls it each time it needs an answer.
 
 ```{python}
 #| output: asis
@@ -86,7 +86,7 @@ print(slides("Tracing a decision", CODE, "python", [
     Step("2,4", Row(thermo(20.1, True), mem(temp=20.1, on=True, a=True)),
          "`20.1 < 19.5`? `False`, skip. `20.1 > 20.5`? `False`, skip."),
     Step("6-7", Row(thermo(20.1, True), mem(temp=20.1, on=True, a=True, b=True, _hl={"b"})),
-         "No condition was true, so the `else` branch runs: **keep doing what you were doing**. The heater stays on."),
+         "No condition was true, so the `else` part runs: **keep doing what you were doing**. The heater stays on."),
 ], code_width=42))
 ```
 
@@ -103,7 +103,7 @@ flowchart LR
   C2 -- no --> K["on (no change)"]
 ```
 
-- A condition evaluates to a `bool`: `True` or `False`. Conditions are tested **top to bottom**. The **first** true one runs its branch, and the rest are skipped.
+- A condition evaluates to a `bool`: `True` or `False`. Conditions are tested **top to bottom**. The **first** true one runs its **branch** (the indented lines under it), and the rest are skipped.
 - **Indentation** marks which lines belong to each branch. In Python it's required syntax, not style.
 
 ## Why the `else` matters
@@ -132,7 +132,7 @@ c = thermostat(chatter, display_width=470)
 print(":::: {.columns}\n::: {.column width=\"40%\"}\n```python\n" + CODE.strip() + "\n```\n:::\n"
       "::: {.column width=\"60%\"}\n. . .\n\n```{=html}\n" + c.html() + "\n```\n\n"
       "It **chatters**: on, off, on, off, every minute, around 19.5 °C. The `else: return on` branch in the "
-      "real version is what lets the heater run for a while, then rest. Engineers call that band *hysteresis*.\n:::\n::::")
+      "real version is what lets the heater run for a while, then rest.\n:::\n::::")
 ```
 
 ## Order matters

@@ -129,13 +129,13 @@ print("```{=html}\n" + bits("0.1 in binary, first 24 digits after the point", li
 
 The pattern `0011` (shaded every other time) repeats forever. The Patriot kept 24 bits and **chopped the rest**, so its "0.1" was 0.0999999046. A Python `float` keeps 52 bits: far better, still not exact.
 
-- 8 bits = 1 **byte**. A Python `int` grows as needed, so it's always exact; in C++ an `int` is usually 4 bytes, so past about 2 billion it wraps around to a negative number.
+- 8 bits = 1 **byte**. A Python `int` grows as needed, so it's always exact; in some other languages (like C++, which you'll meet in module 07) an `int` is usually 4 bytes, so past about 2 billion it wraps around to a negative number.
 - A `float` is 8 bytes: a number in scientific notation (like 2.1 × 10⁵), but in base 2, with about 16 significant digits.
 
 ## Floats are approximations
 
 ::: {.predict}
-True or False?
+True or False? (`==` *asks* whether two values are equal: one `=` stores a value, two compare.)
 :::
 
 ```python
@@ -143,6 +143,8 @@ True or False?
 ```
 
 . . .
+
+Typed into Python one line at a time (`>>>` is Python waiting for your line), with its answers underneath:
 
 ```python
 >>> 0.1 + 0.2
@@ -162,11 +164,12 @@ You already know how to handle this: **tolerances**. Never ask whether two float
 ```python
 import math
 
-math.isclose(0.1 + 0.2, 0.3)                # True (rel. tol 1e-9)
+math.isclose(0.1 + 0.2, 0.3)                # True (within a billionth)
 math.isclose(25.400, 25.4004, abs_tol=1e-3)  # True (1 µm, in mm)
 abs(measured - nominal) <= 0.05             # same idea, by hand
 ```
 
+- `math.isclose` is the `isclose` command from `math`, Python's maths toolkit: the dot means *the one inside `math`*. `abs(x)` drops the sign, and `1e-3` means 1 × 10⁻³.
 - `==` on floats is almost always a bug.
 - For counts, use `int`, which is exact. The Patriot's *tick count* was fine; converting it to seconds with an approximate 0.1 was the bug.
 
@@ -194,19 +197,19 @@ TypeError      # str + int       → refuses to guess
 
 The same `+` symbol does different things depending on the types it's given. A **TypeError** is the language protecting you.
 
-## The CSV bug
+## Numbers that are really text
 
 Everything you read from a file or a form arrives as **text**.
 
 ```{python}
 #| output: asis
 CODE = """
-a = "120"   # from a CSV
+a = "120"   # read from a file
 b = "40"
 total = a + b
 total_mm = int(a) + int(b)
 """
-print(slides("The CSV bug", CODE, "python", [
+print(slides("Numbers that are really text", CODE, "python", [
     Step("1-2", typed(("a", "'120'", "str"), ("b", "'40'", "str"), width=420),
          "The quotes in the boxes mean these are **text**, not numbers."),
     Step("3", typed(("a", "'120'", "str"), ("b", "'40'", "str"), ("total", "'12040'", "str"),
@@ -214,7 +217,7 @@ print(slides("The CSV bug", CODE, "python", [
          "No error at all. It *silently* joins the text. That's worse than a crash."),
     Step("4", typed(("a", "'120'", "str"), ("b", "'40'", "str"), ("total", "'12040'", "str"),
                     ("total_mm", 160, "int"), hl={"total_mm"}, width=420),
-         "Convert at the boundary with `int()`, `float()` or `str()`, then compute."),
+         "Convert as soon as you read it, with `int()`, `float()` or `str()`, then compute."),
 ]))
 ```
 
@@ -263,7 +266,7 @@ drift_s = ticks / 10 - ticks * tenth
 miss_m = drift_s * 1676
 print("drift:", drift_s, "s")
 print("miss: ", miss_m, "m")
-print(type(hours), type(drift_s))
+print(type(hours), type(drift_s))  # what type?
 ```
 
 ::: {.notes}

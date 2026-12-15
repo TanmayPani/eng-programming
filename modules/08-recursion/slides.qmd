@@ -126,7 +126,7 @@ print(slides("Factorial, frame by frame", CODE, "python", [
          "…and so on, until the **base case**."),
     Step("2-3", stack(("globals", G), ("fact", {"n": 3}), ("fact ", {"n": 2}),
                       ("fact  ", {"n": 1, "return": 1}), hl={"fact  .return"}),
-         "`n == 1`: answer directly, with no further call. Now the stack **unwinds**."),
+         "`n == 1`: answer directly, with no further call. Now the waiting calls finish, newest first."),
     Step("4", stack(("globals", G), ("fact", {"n": 3}), ("fact ", {"n": 2, "return": 2}),
                     hl={"fact .return"}), "2 × 1 = 2"),
     Step("4", stack(("globals", G), ("fact", {"n": 3, "return": 6}), hl={"fact.return"}),
@@ -158,7 +158,7 @@ assy = {"name": "Assy", "children": [
 ]}
 ```
 
-- A **part** is a dict with a `"mass"`.
+- Each dict in the tree is called a **node**. A **part** is a node with a `"mass"`.
 - An **assembly** is a dict with a list of `"children"`, and each child is a part *or* an assembly.
 - The nesting can go to any depth. You can't write a fixed number of nested `for` loops for "any depth", but recursion handles it naturally.
 
@@ -202,9 +202,9 @@ print(slides("Rolling up an assembly", CODE, "python", [
 
 ## Where you'll meet recursive data
 
-- **Assemblies and BOMs**: roll up mass, cost, part counts.
+- **Assemblies and parts lists**: roll up mass, cost, part counts.
 - **File folders**: folders inside folders.
-- **STEP files and other data files**: records nested inside records.
+- **Data files**: many file formats store records nested inside records.
 
 ::: {.keyidea}
 If the data contains *smaller versions of itself*, the code that processes it probably calls itself.
@@ -242,6 +242,7 @@ def fact_loop(n):
     return result
 ```
 
+- `result *= k` is shorthand for `result = result * k`, like `+=`.
 - Anything recursive can be written with a loop, sometimes with your own list to remember where you were.
 - For **flat** problems (factorial, summing a list) a loop is simpler, and it can't overflow the stack.
 - For **tree-shaped** problems, recursion is usually far clearer.
@@ -278,7 +279,7 @@ show_maze(maze)
 
 ## Make: a fractal tree (live) {.smaller}
 
-A tree is a trunk with two **smaller trees** on top. Write `branch(length)`: draw the trunk, turn, draw a smaller branch, turn the other way, draw another, then walk back down. Stop when `length < 10`.
+A tree is a trunk with two **smaller trees** on top. Write `branch(length)`: draw the trunk, turn, draw a smaller branch, turn the other way, draw another, then walk back down with `backward(length)`. Stop when `length < 10`. (`speed(0)` makes the robot draw as fast as it can.)
 
 ```{pyodide}
 from turtle import *

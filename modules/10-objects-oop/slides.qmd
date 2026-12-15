@@ -152,7 +152,7 @@ b = Ball(100, vx=3)
 print(b)      # Ball(x=100, y=30, vx=3, vy=0, color='#2f6fde')
 ```
 
-`@dataclass` writes `__init__` (and a readable `print`) for you from the list of attributes. Use it for any "record with behaviour", then add methods like `step` as usual.
+Each line like `x: float` lists an attribute and the type it should hold; `= 30` gives it a default. The `@dataclass` line above the class writes `__init__` (and a readable `print`) for you from that list. Use it for any "record with behaviour", then add methods like `step` as usual.
 
 ## Encapsulation: the object guards itself
 
@@ -167,12 +167,12 @@ class Ball:
             raise ValueError(f"ball starts outside the box: {self}")
 
     def kick(self, dvx):                # change speed through a method…
-        self.vx = max(-8, min(8, self.vx + dvx))   # …which keeps it sane
+        self.vx = max(-8, min(8, self.vx + dvx))   # …kept between -8 and 8
 ```
 
 - Rules about valid data live **with the data**, so every `Ball` that exists is a valid one.
 - Outside code calls `b.kick(3)` instead of setting `b.vx = 500`. You can change how `kick` works inside without breaking anything outside.
-- `raise` stops the program with a clear error. Module 11 covers errors in depth.
+- `raise` stops the program with a clear error (module 11). The message is an **f-string**: `f"…{self}"` is text with a value slotted in where the braces are.
 
 ## Polymorphism: same call, different answers {.smaller}
 
@@ -207,7 +207,7 @@ w = run([Ball(60, 3, COLORS[1]), Block(200, 120), Ball(150, -2, COLORS[0]), Bloc
         display_width=380)
 print(two_cols(POLY, w.html(), after=
       "`run` calls `t.step()` and draws `t` for **every** thing in the list, without asking what kind of thing it is. "
-      "A `Block` answers `step()` by doing nothing, and draws itself as a rectangle."))
+      "A `Block` answers `step()` by doing nothing (`pass` means *do nothing*), and draws itself as a rectangle."))
 ```
 
 ::: {.keyidea}
@@ -248,7 +248,7 @@ print(two_cols(INH, w.html(), after=
 | e.g. `turn_angle(n)` | e.g. `Ball`, `Robot`, `Sensor`, `Material` |
 
 ::: {.small}
-Most libraries you'll meet are built from classes: you create an object, then call its methods, e.g. `f = open(path)`, then `f.read()`. The `Canvas` and `Robot` you've used all course are classes too. Now you can read that code.
+Most libraries you'll meet are built from classes: you create an object, then call its methods, e.g. `f = open(path)` makes a file object, then `f.read()` reads its text. The `Canvas` and `Robot` you've used all course are classes too. Now you can read that code.
 :::
 
 ## Your turn: the world (live) {.smaller}
@@ -302,6 +302,6 @@ Answer: __init__ sets x, y = x, 30 and vy = 0; step: vy += 0.5; y += vy; if y > 
 
 - A **class** is a template, and an **instance** is one concrete object made from it.
 - **Attributes** hold data and **methods** are functions that act on `self`.
-- `@dataclass` writes `__init__` for you. Validate in `__post_init__`; change state through methods.
+- `@dataclass` writes `__init__` for you. Validate in `__post_init__`; change an object's data through its methods.
 - **Polymorphism**: code that calls `step()` and `draw()` works for any object that has them.
 - **Inheritance** (is-a) is for specialised variants; **composition** (has-a) for everything else.

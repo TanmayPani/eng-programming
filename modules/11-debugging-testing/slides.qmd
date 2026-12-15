@@ -180,7 +180,7 @@ The fix is probably in `__init__`: it set `self.v = 0` instead of `self.vy = 0`.
 | `IndexError` | a position past the end of a list | 05 |
 | `KeyError` | a missing dict key | 05 |
 | `AttributeError` | the object has no such attribute or method | 10 |
-| `ZeroDivisionError` | division by zero | 06 |
+| `ZeroDivisionError` | division by zero | 03 |
 | `ValueError` | right type, bad value, e.g. `float("abc")` | |
 | `RecursionError` | no base case, or one that's never reached | 08 |
 
@@ -199,7 +199,7 @@ It's the scientific method, applied to code:
 
 ## The debugger: step through real code
 
-- Add `breakpoint()` to a line, or click in the margin of VS Code. Execution **pauses** there.
+- Add `breakpoint()` to a line, or click in the margin of VS Code (a free code editor). Execution **pauses** there.
 - The **Variables** panel shows the current frame's boxes, and the **Call Stack** panel shows the frames from module 06.
 - Then step through the code:
 
@@ -249,7 +249,7 @@ def test_energy_never_grows():          # a physical law
         assert 0.5 * b.vy**2 + 0.5 * (270 - b.y) <= e0 * 1.01
 ```
 
-Run `pytest` and every function named `test_…` runs. `assert` stops with an error if its condition is false. A green result means every rule still holds, and both bugs from today would have been caught **in seconds**.
+`bounce` is your own file, `bounce.py`: `import` loads your files just like Python's. **pytest** is a free testing tool: type `pytest` in a terminal (the window where you type commands) and every function named `test_…` runs. `assert` stops with an error if its condition is false. If every test passes, every rule still holds, and both bugs from today would have been caught **in seconds**.
 
 ## What to test
 

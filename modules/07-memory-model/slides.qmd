@@ -71,7 +71,7 @@ print(":::: {.columns}\n::: {.column width=\"40%\"}\n```python\n" + DEMO.strip()
       "::: {.column width=\"60%\"}\n```{=html}\n" + Row(want, got).html() + "\n```\n:::\n::::")
 ```
 
-A particle race: ten dots, each on its own row, each a little faster than the last. We got **one** dot, on the last row, racing off ten times too fast. Nothing crashed and no line is "wrong". To see the bug you have to know **what a name actually holds**, which is today's topic.
+A particle race: ten dots, each on its own row, each a little faster than the last. We got **one** dot, on the last row, racing off ten times too fast. Nothing crashed and no line is "wrong". To see the bug you have to know **what a name actually holds**, which is today's topic. (`+=` is shorthand: `a += 2` means `a = a + 2`.)
 
 ## Where things live: stack vs. heap
 
@@ -97,6 +97,32 @@ The stack is scratch space for each function call, and it's wiped when the call 
 :::
 
 # Part 1 — C++ makes it explicit {background-color="#102a43"}
+
+## Reading C++ {.smaller}
+
+C++ is another programming language, used where speed matters: games, robots, engine controllers. We use it here because it **shows** what Python hides.
+
+:::: {.columns}
+::: {.column width="48%"}
+```cpp
+// a comment, like # in Python
+void bump(int x) {
+    x = x + 1;
+}
+
+int main() {
+    int a = 5;
+    bump(a);
+}
+```
+:::
+::: {.column width="52%"}
+- Each box has a **type**, written before its name: `int a = 5;` makes a box for an int.
+- **Braces** `{ }` mark a function's body, where Python uses indentation.
+- Each instruction ends with a **semicolon** `;`.
+- `void` means "returns nothing". The program starts at `main`.
+:::
+::::
 
 ## By value (C++) {.smaller}
 
@@ -160,7 +186,7 @@ print(slides("By reference (C++)", CODE, "cpp", [
     Step("2", rstack(6, hl={"a"}),
          "Changing `x` changes `a`, because they are the same box."),
     Step("8", rstack(6, with_x=False, hl={"a"}),
-         "**`a` is now 6.** The function worked on the **original**. The call site `bump(a)` looks identical: only the function's signature tells you."),
+         "**`a` is now 6.** The function worked on the **original**. The call `bump(a)` looks identical: only the function's first line, `void bump(int& x)`, tells you."),
 ]))
 ```
 
@@ -191,7 +217,7 @@ print(slides("By pointer (C++)", CODE, "cpp", [
     Step("2", pstack(6, hl={"a"}),
          "`*p` means *the box p points at*. We write through the pointer into main's `a`."),
     Step("8", pstack(6, with_p=False, hl={"a"}),
-         "**`a` is now 6.** Same effect as a reference, but the pointer is visible at the call site: `bump(&a)`."),
+         "**`a` is now 6.** Same effect as a reference, but the pointer is visible in the call itself: `bump(&a)`."),
 ]))
 ```
 
@@ -230,7 +256,7 @@ print(a)
 print(slides("Aliasing (Python)", CODE, "python", [
     Step("1", alias([1, 2, 3], b=False), "The list lives on the heap, and `a` *refers* to it."),
     Step("2", alias([1, 2, 3]), "`b = a` copies the **arrow**, not the list."),
-    Step("3", alias([1, 2, 3, 4], hl={3}), "Mutating through `b` changes **the only list there is**."),
+    Step("3", alias([1, 2, 3, 4], hl={3}), "Changing the list through `b` (**mutating** it) changes **the only list there is**."),
     Step("4", alias([1, 2, 3, 4]), "Prints `[1, 2, 3, 4]`. `a` and `b` are *aliases*: two names for one object."),
 ]))
 ```
@@ -371,7 +397,7 @@ b = a.copy()          # shallow: new outer list, SAME inner rows
 c = copy.deepcopy(a)  # deep: everything duplicated
 ```
 
-[Open this in Python Tutor to step through it](https://pythontutor.com/render.html#code=import%20copy%0Aa%20%3D%20%5B%5B1,%202%5D,%20%5B3,%204%5D%5D%0Ab%20%3D%20a.copy%28%29%0Ac%20%3D%20copy.deepcopy%28a%29%0Ab%5B0%5D%5B0%5D%20%3D%2099%0Aprint%28a,%20c%29&py=3){preview-link="false"}
+`_` is the usual name for a loop variable you never use. [Open this in Python Tutor to step through it](https://pythontutor.com/render.html#code=import%20copy%0Aa%20%3D%20%5B%5B1,%202%5D,%20%5B3,%204%5D%5D%0Ab%20%3D%20a.copy%28%29%0Ac%20%3D%20copy.deepcopy%28a%29%0Ab%5B0%5D%5B0%5D%20%3D%2099%0Aprint%28a,%20c%29&py=3){preview-link="false"}
 
 ::: {.keyidea}
 **Shallow copy** is a new folder of shortcuts to the original files. **Deep copy** copies every file too.
@@ -427,7 +453,7 @@ print("c:", c)
 | **Python** | reference, but immutable | reference, mutable |
 | **Java / C#** | value | reference |
 | **MATLAB** | value | value: changing a copy never changes the original |
-| **NumPy** | — | a slice **shares memory** with the original array |
+| **NumPy** (a Python toolkit for numbers, module 09) | — | a slice **shares memory** with the original array |
 
 ::: {.small}
 Rule of thumb: *assignment and argument passing copy the arrow. Mutation follows the arrow.*
@@ -437,5 +463,5 @@ Rule of thumb: *assignment and argument passing copy the arrow. Mutation follows
 
 - A variable is either **a box holding a value** or **a box holding an arrow**.
 - C++ makes the arrows explicit: `int&` (another name) and `int*` (an address). In Python *every* name is an arrow.
-- `x = ...` **rebinds** (moves the arrow), while `x.method()` / `x[i] = ...` **mutates** (follows the arrow).
+- `x = ...` **rebinds** (moves the arrow), while `x.append(...)` / `x[i] = ...` **mutates** (follows the arrow).
 - Mutable objects shared through two arrows are aliases. Copy them deliberately, and know the difference between shallow and deep copies.

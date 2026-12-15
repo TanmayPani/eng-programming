@@ -73,7 +73,7 @@ print(":::: {.columns}\n::: {.column width=\"50%\"}\n```python\n" + DEMO.strip()
       "::: {.column width=\"50%\"}\n```{=html}\n" + Row(bars, merge).html() + "\n```\n:::\n::::")
 ```
 
-The same 24 numbers, sorted two ways; every frame is **one comparison** (`show_sort` is one of our slide tools: it runs your function and draws each comparison it makes). Bubble sort compares neighbours and swaps them, pass after pass: **276** comparisons. Merge sort sorts each half, then merges the two sorted halves: **78**. Both are correct. Only one of them is still fine when the list has a million items.
+The same 24 numbers, sorted by two different **algorithms** (step-by-step methods for the same job); every frame is **one comparison** (`show_sort` is one of our slide tools: it runs your function and draws each comparison it makes). Bubble sort compares neighbours and swaps them, pass after pass: **276** comparisons. Merge sort sorts each half, then merges the two sorted halves: **78**. Both are correct. Only one of them is still fine when the list has a million items.
 
 ## Why merge sort wins
 
@@ -125,7 +125,7 @@ for i in range(n):            # every dot…
 | 1,000 | 500,000 |
 | 100,000 | 5,000,000,000 |
 
-Pure Python manages roughly tens of millions of simple operations per second. At 100,000 dots, checking every pair takes **minutes**, every frame.
+Plain Python manages roughly tens of millions of simple operations per second. At 100,000 dots, checking every pair takes **minutes**, every frame.
 """)
 print(":::\n::: {.column width=\"42%\"}\n```{=html}\n" + c.html() + "\n```\n:::\n::::")
 ```
@@ -135,7 +135,7 @@ print(":::\n::: {.column width=\"42%\"}\n```{=html}\n" + c.html() + "\n```\n:::\
 | Name | Example | Double the input → |
 |---|---|---|
 | **O(1)** constant | `xs[i]`, dict lookup | same time |
-| **O(log n)** logarithmic | binary search | one extra step |
+| **O(log n)** logarithmic | binary search (next slides) | one extra step |
 | **O(n)** linear | a loop over the list, `x in list` | 2× time |
 | **O(n log n)** | sorting | a bit over 2× |
 | **O(n²)** quadratic | all pairs, nested loops | 4× time |
@@ -174,7 +174,7 @@ def find(xs, target):
     return -1
 """
 print(slides("Binary search for M16", CODE, "python", [
-    Step("2", bs(0, 10), "The answer, if it's present, is somewhere between `lo` and `hi`."),
+    Step("2", bs(0, 10), "Binary search needs a **sorted** list. The answer, if it's present, is somewhere between `lo` and `hi`."),
     Step("4,7-8", bs(6, 10, 5, {"mid"}), "Middle is index 5, which holds 10. 10 < 16, so **discard the left half**."),
     Step("4,9-10", bs(6, 7, 8, {"mid"}), "Index 8 holds 20. 20 > 16, so discard the right half."),
     Step("4,7-8", bs(7, 7, 6, {"mid"}), "Index 6 holds 12. 12 < 16, so move right."),
@@ -208,6 +208,7 @@ def fib(n):
     return fib(n - 1) + fib(n - 2)
 ```
 
+- `fib(n)` gives the Fibonacci numbers 0, 1, 1, 2, 3, 5, 8, …: each is the sum of the two before it.
 - `fib(30)` makes about **2.7 million** calls, because `fib(28)` is computed twice, `fib(27)` three times, and so on. It's **O(2ⁿ)**-ish.
 - The fix is to **remember** answers you've already computed, or to loop upward from 0. That brings it down to O(n).
 
@@ -250,10 +251,10 @@ total = 0.0
 for x in xs:              # Python runs each step itself
     total += x * x
 
-total = (xs ** 2).sum()   # NumPy: same loop, done in C
+total = (xs ** 2).sum()   # NumPy: same loop, pre-built
 ```
 
-- **NumPy** is a Python library for arrays of numbers. Its loops run inside fast pre-built C code, so the same O(n) work can be **10–100× faster** than a Python loop.
+- **NumPy** is a Python library for arrays of numbers. Its loops run inside fast, pre-built code, so the same O(n) work can be **10–100× faster** than a Python loop.
 - First pick the right **algorithm** (shape of growth), then the fastest way to run it.
 
 ## Your turn: bubble sort (live) {.smaller}
