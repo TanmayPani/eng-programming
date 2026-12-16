@@ -275,6 +275,8 @@ def trace(code: str, *, show_stack=False, **robot_kw):
     code = code.strip("\n")
     steps = []
     for node in ast.parse(code).body:
+        if isinstance(node, ast.ImportFrom) and node.module == "turtle":
+            continue            # shown on the slide; the names are already loaded
         seg = ast.get_source_segment(code, node)
         exec(compile(ast.Module([node], []), "<slide>", "exec"), ns)
         lines = (f"{node.lineno}" if node.lineno == node.end_lineno

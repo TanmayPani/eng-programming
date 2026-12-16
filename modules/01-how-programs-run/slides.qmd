@@ -31,6 +31,8 @@ def snap(robot, s, w=330):
 ```{python}
 #| output: asis
 DEMO = """
+from turtle import *
+
 def square(size):
     forward(size)
     left(90)
@@ -52,7 +54,40 @@ print(":::: {.columns}\n::: {.column width=\"38%\"}\n```python\n" + DEMO.strip()
       "::: {.column width=\"62%\"}\n```{=html}\n" + demo.html("auto") + "\n```\n:::\n::::")
 ```
 
-It knows only a handful of instructions: `forward`, `left`, `right`, `penup`, `pendown`. They're the commands of **turtle**, a drawing toolkit that comes with Python, so everything you write here also runs on your own computer. By the end of this module you'll have written programs like this one, and you'll know exactly what the machine does at each line.
+The first line loads **turtle**, Python's own drawing robot (next slide). It knows only a handful of instructions: `forward`, `left`, `right`, `penup`, `pendown`. Everything you write here also runs on your own computer. By the end of this module you'll have written programs like this one, and you'll know exactly what the machine does at each line.
+
+## Loading tools: `import` {.smaller}
+
+:::: {.columns}
+::: {.column width="45%"}
+```python
+from turtle import *   # load turtle
+setup(400, 300)        # paper size
+forward(100)           # call: name, input
+left(90)
+penup()                # no input
+done()                 # show the drawing
+```
+
+```python
+# ours: only in these slides
+from slide_tools import thermostat
+```
+:::
+::: {.column width="55%"}
+- Python comes with ready-made code, kept in **modules**. `from turtle import *` loads the `turtle` module, the pen robot, so its instructions are ready to use. It comes with **every** copy of Python.
+- `forward`, `left`, `penup` are **functions**: named sets of instructions that someone has already written. Running one is a **function call**: write its name, then its inputs in round brackets, `forward(100)`. With no inputs the brackets stay: `penup()`.
+- From module 03 on you'll also see `slide_tools`: small tools **we** wrote so that you can watch your code work. They exist only in these slides.
+
+::: {.keyidea}
+Whatever comes from `slide_tools` is ours: the import line names each tool. Everything else is ordinary Python, and works on any computer.
+:::
+:::
+::::
+
+::: {.notes}
+"Module" here is Python's word (a file of ready-made code), not the course's modules: worth saying out loud once. Students don't need to know how `import` works, only that it makes extra functions available. `setup(400, 300)` sets the drawing size; on a real computer it also opens the window. Later in this module they'll write their own functions with `def`; the calls look exactly the same. The `slide_tools` box is so that nobody goes home and is confused when `from slide_tools import ...` fails.
+:::
 
 ## The robot is a tiny computer
 
@@ -76,6 +111,7 @@ This picture (instructions run one at a time, values in named boxes) is the one 
 ```{python}
 #| output: asis
 CODE = """
+from turtle import *
 forward(100)
 left(90)
 forward(60)
@@ -102,6 +138,7 @@ print(slides("One instruction at a time", CODE, "python", [
 ```{python}
 #| output: asis
 CODE = """
+from turtle import *
 side = 120
 forward(side)
 left(90)
@@ -114,7 +151,7 @@ notes = [
     "`forward(side)` **reads** the box: the robot moves 120.",
     "",
     "Read the right side first (120 / 2 = 60), *then* store the result in `side`. The old 120 is gone.",
-    "Same instruction as line 2, different value in the box, so a shorter line.",
+    "Same instruction as line 3, different value in the box, so a shorter line.",
 ]
 print(slides("Variables: names for numbers", CODE, "python", [
     Step(s["lines"], Row(snap(r, s), robot_mem(s, extra=("side",), hl={"side"} if i in (0, 3) else set())), n)
@@ -129,6 +166,7 @@ How long is the line the robot draws: 70.7 or 141.4?
 :::
 
 ```python
+from turtle import *
 side = 100
 diagonal = side * 1.414
 side = 50
@@ -140,6 +178,7 @@ forward(diagonal)
 ```{python}
 #| output: asis
 CODE = """
+from turtle import *
 side = 100
 diagonal = side * 1.414
 side = 50
@@ -147,7 +186,7 @@ forward(diagonal)
 """
 r, st = trace(CODE, height=120, display_width=420)
 print(":::: {.columns}\n::: {.column width=\"45%\"}\n"
-      "**141.4.** Line 2 computed `diagonal` **once**, using the `side` that was in the box *then*. "
+      "**141.4.** Line 3 computed `diagonal` **once**, using the `side` that was in the box *then*. "
       "Changing `side` afterwards changes nothing else.\n\n"
       "Read `diagonal = side * 1.414` as \"**diagonal ← side × 1.414**\": evaluate the right side **now** and store the result.\n"
       ":::\n::: {.column width=\"55%\"}\n```{=html}\n" + r.html("auto") + "\n```\n"
@@ -212,51 +251,15 @@ Python works out the whole right side first (7, 3), then stores both values at o
 ## Reading Python code {.smaller}
 
 ```python
-# a comment: a note for humans
-side = 150          # Python ignores everything after #
-forward(side)       # a command, then its input in brackets
-penup()             # no input, but the brackets stay
-print(side * 2)     # shows 300 under the code
+from turtle import *  # a comment: a note for humans
+side = 150           # Python ignores everything after #
+forward(side)        # a function call
+print(side * 2)      # shows 300 under the code
 ```
 
 - **`#`** starts a **comment**. Python skips everything from `#` to the end of the line, so comments are where we explain the code to people.
-- A **command** is a name followed by its inputs in round brackets: `forward(side)`. A command with no inputs still needs its brackets: `penup()`.
+- `forward(side)` is a **function call**, as on the `import` slide: the name, then its inputs in brackets. Here the input is whatever is in the box `side`.
 - **`print(...)`** shows a value as text below the code. It's the simplest way to look inside a running program.
-
-## Loading tools: `import` {.smaller}
-
-:::: {.columns}
-::: {.column width="45%"}
-```python
-# comes with Python
-from turtle import *
-setup(400, 300)
-forward(100)
-done()
-```
-
-```python
-# ours: only in these slides
-from slide_tools import thermostat
-thermostat(heater)
-```
-:::
-::: {.column width="55%"}
-Python comes with a big box of ready-made tools. A line starting with `import` loads one, so that you can use its commands.
-
-`turtle` is one of them: the pen robot comes with **every** copy of Python.
-
-From module 03 on you'll also see `slide_tools`. Those are small tools **we** wrote for these slides, so that you can watch your code work. They exist only here.
-
-::: {.keyidea}
-Whatever comes from `slide_tools` is ours: the import line names each tool. Everything else you type is ordinary Python, and works on any computer.
-:::
-:::
-::::
-
-::: {.notes}
-Students don't need to know how `import` works yet, only that it makes extra commands available. `setup(400, 300)` sets the drawing size; on a real computer it also opens the window. The point of the second box is so that nobody goes home and is confused when `from slide_tools import ...` fails: that line, and the one call it provides, are the only parts that won't work outside the slides.
-:::
 
 ## Your turn: draw a triangle (live) {.smaller}
 
@@ -283,6 +286,8 @@ To draw three squares we'd type `forward` / `left` **24 times**. Copy-paste is h
 Instead, give the instructions a name **once**. The **indented** lines (pushed 4 spaces to the right) are the recipe: indentation is how Python knows which lines belong to `def square`.
 
 ```python
+from turtle import *
+
 def square(size):
     forward(size)
     left(90)
@@ -301,6 +306,8 @@ def square(size):
 ```{python}
 #| output: asis
 FN = """
+from turtle import *
+
 def square(size):
     forward(size)
     left(90)
@@ -354,13 +361,15 @@ print(turn_angle(6))  # 60.0
 Every line of the recipe is right there to read. What we leave for module 06 is the machinery of the call itself: where `size` lives, and why the function can't see your other variables. That needs the memory model first.
 :::
 
-## Functions use functions
+## Functions use functions {.smaller}
 
 ::: {.predict}
 What does this draw?
 :::
 
 ```python
+from turtle import *
+
 def turn_angle(n):
     return 360 / n
 
@@ -418,6 +427,7 @@ Answer: forward(size); right(144) five times. Why 144: the exterior angle at eac
 
 ## Takeaways
 
+- `import` loads a **module** of ready-made functions. A **function call** is the name, then its inputs in brackets: `forward(100)`.
 - **Memory** is labelled boxes, and the **CPU** runs one instruction at a time, in order. The drawing appears because those boxes change.
 - `=` **stores a value in a box now**. It is not a live equation.
 - **`def` stores a recipe. A call runs it** with the inputs you give it. `return` hands one value back.

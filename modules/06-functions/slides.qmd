@@ -25,6 +25,7 @@ F = "ƒ recipe"
 ```{python}
 #| output: asis
 DEMO = """
+from turtle import *
 def jump(x, y):     # no drawing
     penup()
     goto(x, y)
@@ -70,6 +71,8 @@ Three questions this module answers:
 ```{python}
 #| output: asis
 CODE = """
+from turtle import *
+
 def poly(n, size):
     for i in range(n):
         forward(size)
@@ -95,18 +98,18 @@ pic = r.scene.at
 G = {"poly": F, "window": F}
 W = {"x": -40, "y": -40, "s": 80}
 print(slides("The call stack", CODE, "python", [
-    Step("1-10", Row(pic(f0), stack(("globals", G), width=420)),
+    Step("3-12", Row(pic(f0), stack(("globals", G), width=420)),
          "`def` stores two recipes. Nothing has run yet."),
-    Step("12,6-9", Row(pic(f1), stack(("globals", G), ("window", W), width=420)),
+    Step("14,8-11", Row(pic(f1), stack(("globals", G), ("window", W), width=420)),
          "The call creates a **new frame**: fresh boxes for `x`, `y`, `s`, filled with the **arguments** (the values written in the call: -40, -40, 80). This kind of frame is a set of boxes for one call, not an animation frame like in module 04."),
-    Step("10,1-4", Row(pic(f2), stack(("globals", G), ("window", W), ("poly", {"n": 4, "size": 80, "i": 0}),
+    Step("12,3-6", Row(pic(f2), stack(("globals", G), ("window", W), ("poly", {"n": 4, "size": 80, "i": 0}),
                                      width=420, hl={"poly.n", "poly.size"})),
          "`window` calls `poly`, so another frame is **pushed** onto the stack (drawn at the bottom). The loop variable `i` lives in poly's frame too."),
-    Step("2-4", Row(pic(f3), stack(("globals", G), ("window", W), ("poly", {"n": 4, "size": 80, "i": 3}),
+    Step("4-6", Row(pic(f3), stack(("globals", G), ("window", W), ("poly", {"n": 4, "size": 80, "i": 3}),
                                    width=420, hl={"poly.i"})), "Four sides later…"),
-    Step("10", Row(pic(f3), stack(("globals", G), ("window", W), width=420)),
+    Step("12", Row(pic(f3), stack(("globals", G), ("window", W), width=420)),
          "…`poly` returns and its frame is **destroyed** (popped): `n`, `size`, `i` are gone."),
-    Step("12", Row(pic(f3), stack(("globals", G), width=420)),
+    Step("14", Row(pic(f3), stack(("globals", G), width=420)),
          "`window` returns too. Only the **drawing** remains."),
 ], code_width=40))
 ```
@@ -189,6 +192,8 @@ A function that quietly reads a global works until someone changes that global. 
 ## Arguments: positional, keyword, default
 
 ```python
+from turtle import *
+
 def poly(n, size=50, turn="left"):      # defaults for the common case
     for i in range(n):
         forward(size)
