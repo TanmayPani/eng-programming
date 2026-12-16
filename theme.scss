@@ -43,4 +43,6 @@ $presentation-h2-font-size: 1.45em;
 .reveal .exercise-cell .cell-output-container { margin: 0; }
 .reveal .exercise-cell .cell-output-container .mv-scene { margin: 0; max-width: 100%; }
 .reveal .exercise-cell .cell-output-container svg { max-width: 100%; height: auto; }
+/* matplotlib output: a canvas (Pyodide) or image, shrunk to the output column */
+.reveal .exercise-cell .cell-output-container :is(canvas, img) { max-width: 100%; height: auto !important; }
 .reveal .exercise-cell .cell-output-container pre { white-space: pre-wrap; }

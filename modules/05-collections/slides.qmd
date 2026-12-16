@@ -2,7 +2,7 @@
 title: "05 · Arrays & Collections"
 subtitle: "Project: pixel art"
 pyodide:
-  packages: []
+  packages: [matplotlib]
   resources:
     - ../slide_tools.py
     - ../../src/memviz/scene.py
@@ -139,6 +139,62 @@ ink = [v != 0 for v in row]         # build a new list in one line
 
 ::: {.small}
 The last line is a **list comprehension**: a loop written as an expression. Read it as "`v != 0` for each `v` in `row`": `[False, True, True, True, True]`.
+:::
+
+## Plotting lists: matplotlib {.smaller}
+
+:::: {.columns}
+::: {.column width="50%"}
+```python
+import matplotlib.pyplot as plt
+
+minute = [0, 10, 20, 30, 40, 50]
+temp = [16, 18.5, 20, 20.4, 19.6, 20.1]
+
+plt.plot(minute, temp)
+plt.xlabel("minute")
+plt.ylabel("temperature (°C)")
+plt.show()
+```
+:::
+::: {.column width="50%"}
+```{python}
+#| echo: false
+#| fig-width: 5
+#| fig-height: 3.2
+import matplotlib.pyplot as plt
+plt.plot([0, 10, 20, 30, 40, 50], [16, 18.5, 20, 20.4, 19.6, 20.1])
+plt.xlabel("minute")
+plt.ylabel("temperature (°C)")
+plt.show()
+```
+:::
+::::
+
+- **matplotlib** is the standard Python module for charts. Unlike `turtle`, it doesn't come with Python: it's installed once, then imported like any other module. `as plt` gives it a short name.
+- `plt.plot(xs, ys)` joins the points (`xs[0]`, `ys[0]`), (`xs[1]`, `ys[1]`), …, so the two lists must be the same length. `plt.show()` draws the chart.
+
+## Your turn: plot a function (live) {.smaller}
+
+**Modify:** (1) plot `y = x * x` instead; (2) add a second line: another `plt.plot(...)` before `plt.show()`; (3) plot `c_to_f` from module 01 for -40 to 100 °C.
+
+```{pyodide}
+import matplotlib.pyplot as plt
+
+xs = []
+ys = []
+for x in range(-10, 11):
+    xs.append(x)
+    ys.append(2 * x + 1)
+
+plt.plot(xs, ys)
+plt.xlabel("x")
+plt.ylabel("y")
+plt.show()
+```
+
+::: {.notes}
+(3) Define `c_to_f` above the loop and append `c_to_f(x)`, with `range(-40, 101)`. The line is straight: the two scales are linearly related, and they cross at -40.
 :::
 
 ```{python}

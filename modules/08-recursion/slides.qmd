@@ -136,6 +136,31 @@ print(slides("Factorial, frame by frame", CODE, "python", [
 ]))
 ```
 
+## Two calls at once: Fibonacci {.smaller}
+
+```{python}
+#| output: asis
+FIB = """
+def fib(n):
+    if n < 2:      # fib(0), fib(1)
+        return n
+    return fib(n - 1) + fib(n - 2)
+
+fib(4)             # 3
+"""
+def fib(n):
+    if n < 2:
+        return n
+    return fib(n - 1) + fib(n - 2)
+FIBTREE = CallTree.trace(fib, 4, label=lambda n: f"fib({n})")
+print(":::: {.columns}\n::: {.column width=\"40%\"}\n```python\n" + FIB.strip() + "\n```\n\n"
+      "The **Fibonacci numbers** 0, 1, 1, 2, 3, 5, 8, 13, … : each is the sum of the two before it. "
+      "That rule is already recursive, so the code is just the rule. Base cases: `fib(0)` and `fib(1)`.\n:::\n"
+      "::: {.column width=\"60%\"}\n```{=html}\n<div style=\"zoom:0.55\">" + FIBTREE.html("auto", step_s=0.6) + "</div>\n```\n\n"
+      "Each call makes **two** calls, so the calls form a tree. `fib(2)` is worked out twice "
+      "already; module 09 shows what that costs for bigger `n`.\n:::\n::::")
+```
+
 ## A tree made of trees
 
 A product breaks down into **parts** and **groups of parts**, and each group breaks down into parts and groups of its own. The structure is defined *in terms of itself*, so the code that walks it calls itself too.

@@ -387,6 +387,59 @@ def triangle(size):
 
 An equilateral triangle: `triangle` calls `turn_angle(3)`, which returns `120.0`. You build big things from small ones you've already checked.
 
+## Functions that compute {.smaller}
+
+::: {.predict}
+What does each `print` show?
+:::
+
+:::: {.columns}
+::: {.column width="55%"}
+```python
+def c_to_f(c):        # Celsius to Fahrenheit
+    return c * 9 / 5 + 32
+
+def circle_area(r):
+    return 3.14159 * r * r
+
+def average(a, b):    # two inputs
+    return (a + b) / 2
+
+print(c_to_f(100))
+print(circle_area(2))
+print(average(3, 8))
+```
+:::
+::: {.column width="45%"}
+. . .
+
+Prints `212.0`, then `12.56636`, then `5.5`.
+
+- A function can take **several inputs**, separated by commas. `average(3, 8)` puts 3 in `a` and 8 in `b`, in that order.
+- Always the same shape: name the inputs, compute, `return` the answer. Once a formula has a good name, you never have to remember it again.
+:::
+::::
+
+## Your turn: functions that compute (live) {.smaller}
+
+**Modify:** (1) finish `f_to_c(f)`, the reverse of `c_to_f`. Does `f_to_c(c_to_f(37))` give back 37? (The inner call runs first; its answer is the input of the outer one.) (2) Write `fence_length(w, h)` for a rectangular field. (3) Write `fence_cost(w, h, price_per_m)` that **calls** `fence_length`.
+
+```{pyodide}
+def c_to_f(c):
+    return c * 9 / 5 + 32
+
+def f_to_c(f):
+    ...
+
+print(c_to_f(37))
+print(f_to_c(98.6))
+print(f_to_c(c_to_f(37)))
+```
+
+::: {.notes}
+(1) `return (f - 32) * 5 / 9`. Until it's written, the cell prints `None`: a function with no `return` hands back nothing (module 06 covers `None`). (2) `return 2 * (w + h)`. (3) `return fence_length(w, h) * price_per_m`.
+:::
+
 ## Your turn: a hexagon (live) {.smaller}
 
 Write `hexagon(size)` using `turn_angle`, then draw two hexagons of different sizes. (`...` marks the gap for you to fill in.) Notice how tedious "six times" is to type: module 04 (loops) fixes that.
