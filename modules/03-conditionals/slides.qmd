@@ -60,7 +60,7 @@ print(":::: {.columns}\n::: {.column width=\"40%\"}\n```python\n" + DEMO.strip()
       "::: {.column width=\"60%\"}\n```{=html}\n" + ns["c"].html() + "\n```\n:::\n::::")
 ```
 
-Every minute the controller asks one question: *should the heater be on?* The answer depends on a **condition**. `thermostat(...)` is one of our slide tools: it asks `heater` the question every minute and draws the result (repeating is module 04). The `heater` function itself is ordinary Python, and today is about the decision inside it. Notice there are no brackets after `heater` in `thermostat(heater)`: we hand over the function itself, and `thermostat` calls it each time it needs an answer.
+Every minute the controller asks one question: *should the heater be on?* The answer depends on a **condition**. `thermostat(...)` comes from our `slide_tools` module: it asks `heater` the question every minute and draws the result (repeating is module 04). The `heater` function itself is ordinary Python, and today is about the decision inside it. Notice there are no brackets after `heater` in `thermostat(heater)`: we hand over the function itself, and `thermostat` calls it each time it needs an answer.
 
 ```{python}
 #| output: asis

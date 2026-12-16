@@ -103,10 +103,11 @@ the browser, so a slide's demo is produced by exactly the code shown next to it:
 - `run(things)` calls `step()` on every object each frame and draws it with its own `draw(screen)`
   or as a circle at `(x, y)` (modules 10–11).
 
-Keep the student's code ordinary Python: a slide tool goes at the edge (an import at the top, one
-`show_…` call at the end). Where drawing has to happen inside a loop, put it in its own group under a
-`# slide tool: …` comment. Module 01's "Loading tools: `import`" slide tells students that any line
-mentioning `slide_tools` is ours and won't exist on their own computer.
+Keep the student's code ordinary Python: `slide_tools` calls go at the edge (an import at the top,
+one `show_…` call at the end). Where drawing has to happen inside a loop, put it in its own group under
+a `# draw (slide_tools)` comment. Module 01's "Loading tools: `import`" slide presents `slide_tools`
+as a module students load (like `turtle`) to run the visualisations; it may be distributed to them
+later, so never describe it as existing only in the slides.
 
 A deck whose live cells use `slide_tools` needs this front matter (the files are also listed under
 `project: resources` in `_quarto.yml`):

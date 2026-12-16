@@ -76,7 +76,7 @@ exec(DEMO.replace("run(balls)", "world = run(balls, display_width=400)"), ns)
 print(two_cols(DEMO, ns["world"].html()))
 ```
 
-Module 04 bounced **one** ball with loose variables `y` and `v`. Eight balls would need dozens of variables kept in step. Instead, the class says once what *a* ball is: its data (`x`, `y`, `vx`, `vy`, `color`) and what it can do (`step`). Then make as many as you like. (`run` is a slide tool: it calls `step` on every ball, frame after frame, and draws them.)
+Module 04 bounced **one** ball with loose variables `y` and `v`. Eight balls would need dozens of variables kept in step. Instead, the class says once what *a* ball is: its data (`x`, `y`, `vx`, `vy`, `color`) and what it can do (`step`). Then make as many as you like. (`run` comes from our `slide_tools` module: it calls `step` on every ball, frame after frame, and draws them.)
 
 ## Template and instances
 

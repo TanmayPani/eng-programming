@@ -70,23 +70,23 @@ done()                 # show the drawing
 ```
 
 ```python
-# ours: only in these slides
+# our module, for visualisations
 from slide_tools import thermostat
 ```
 :::
 ::: {.column width="55%"}
 - Python comes with ready-made code, kept in **modules**. `from turtle import *` loads the `turtle` module, the pen robot, so its instructions are ready to use. It comes with **every** copy of Python.
 - `forward`, `left`, `penup` are **functions**: named sets of instructions that someone has already written. Running one is a **function call**: write its name, then its inputs in round brackets, `forward(100)`. With no inputs the brackets stay: `penup()`.
-- From module 03 on you'll also see `slide_tools`: small tools **we** wrote so that you can watch your code work. They exist only in these slides.
+- From module 03 on you'll also import from `slide_tools`, a module **we** wrote that draws and animates what your code does.
 
 ::: {.keyidea}
-Whatever comes from `slide_tools` is ours: the import line names each tool. Everything else is ordinary Python, and works on any computer.
+To run the visualisations you'll need our `slide_tools` module, loaded with `import` just like `turtle`. The code being visualised is ordinary Python.
 :::
 :::
 ::::
 
 ::: {.notes}
-"Module" here is Python's word (a file of ready-made code), not the course's modules: worth saying out loud once. Students don't need to know how `import` works, only that it makes extra functions available. `setup(400, 300)` sets the drawing size; on a real computer it also opens the window. Later in this module they'll write their own functions with `def`; the calls look exactly the same. The `slide_tools` box is so that nobody goes home and is confused when `from slide_tools import ...` fails.
+"Module" here is Python's word (a file of ready-made code), not the course's modules: worth saying out loud once. Students don't need to know how `import` works, only that it makes extra functions available. `setup(400, 300)` sets the drawing size; on a real computer it also opens the window. Later in this module they'll write their own functions with `def`; the calls look exactly the same. Outside the slides, students need a copy of `slide_tools` next to their code (like any module) for the visualisations to run.
 :::
 
 ## The robot is a tiny computer

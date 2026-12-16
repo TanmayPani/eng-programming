@@ -73,7 +73,7 @@ print(":::: {.columns}\n::: {.column width=\"50%\"}\n```python\n" + DEMO.strip()
       "::: {.column width=\"50%\"}\n```{=html}\n" + Row(bars, merge).html() + "\n```\n:::\n::::")
 ```
 
-The same 24 numbers, sorted by two different **algorithms** (step-by-step methods for the same job); every frame is **one comparison** (`show_sort` is one of our slide tools: it runs your function and draws each comparison it makes). Bubble sort compares neighbours and swaps them, pass after pass: **276** comparisons. Merge sort sorts each half, then merges the two sorted halves: **78**. Both are correct. Only one of them is still fine when the list has a million items.
+The same 24 numbers, sorted by two different **algorithms** (step-by-step methods for the same job); every frame is **one comparison** (`show_sort`, from our `slide_tools` module, runs your function and draws each comparison it makes). Bubble sort compares neighbours and swaps them, pass after pass: **276** comparisons. Merge sort sorts each half, then merges the two sorted halves: **78**. Both are correct. Only one of them is still fine when the list has a million items.
 
 ## Why merge sort wins
 

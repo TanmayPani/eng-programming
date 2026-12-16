@@ -60,7 +60,7 @@ for k in range(10):
 for step in range(40):
     for k in range(10):
         dots[k][0] += (k+1)/2
-    screen.draw(dots)  # slide tool
+    screen.draw(dots)  # draw a frame
 """
 want = race([[20, 40 + 24 * k] for k in range(10)], "what we wanted")
 bug = [[20, 0]] * 10
@@ -418,7 +418,7 @@ for k in range(10):
 for step in range(40):
     for k in range(10):
         dots[k][0] += (k + 1) / 2
-    screen.draw(dots)  # slide tool: one frame
+    screen.draw(dots)  # draw a frame
 screen
 ```
 

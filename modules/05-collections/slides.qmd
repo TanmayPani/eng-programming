@@ -58,7 +58,7 @@ print(":::: {.columns}\n::: {.column width=\"50%\"}\n```python\n" + DEMO.strip()
       "::: {.column width=\"50%\"}\n```{=html}\n" + screen.html() + "\n```\n:::\n::::")
 ```
 
-A picture is just a **grid of numbers**, one number per pixel. The program visits every pixel, looks up its new colour, and writes it back. (The last line, `show_image(img)`, is one of our slide tools: it replays every change the loop made.) This module builds it up from three pieces: a **list** (one row of numbers), a **list of lists** (the whole picture) and a **dictionary** (the colour lookup).
+A picture is just a **grid of numbers**, one number per pixel. The program visits every pixel, looks up its new colour, and writes it back. (The last line, `show_image(img)`, comes from our `slide_tools` module: it replays every change the loop made.) This module builds it up from three pieces: a **list** (one row of numbers), a **list of lists** (the whole picture) and a **dictionary** (the colour lookup).
 
 ## A list: many values, one name {.smaller}
 

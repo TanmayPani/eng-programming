@@ -37,7 +37,7 @@ def ball_scene(ys, w=200, h=300):
 ```{python}
 #| output: asis
 DEMO = """
-screen = Canvas(400, 300)       # slide tool
+screen = Canvas(400, 300)       # slide_tools
 screen.rect(0, 282, 400, 18)    # floor
 
 x, y = 20, 30    # position
@@ -49,7 +49,7 @@ for frame in range(240):
     if y > 270:  # floor?
         y = 270
         v = -0.8 * v  # bounce
-    # slide tool: draw this frame
+    # draw (slide_tools)
     screen.circle(x, y)
     screen.frame()
 """
@@ -59,7 +59,7 @@ print(":::: {.columns}\n::: {.column width=\"45%\"}\n```python\n" + DEMO.strip()
       "::: {.column width=\"55%\"}\n```{=html}\n" + ns["screen"].html() + "\n```\n:::\n::::")
 ```
 
-Every animation, every simulation, every game is this shape: **change the numbers a tiny bit, draw them, repeat.** The *repeat* is a **loop**: `range(240)` counts 0, 1, 2, … 239, so lines 7–15 run 240 times, and each pass draws one frame. `x, y = 20, 30` sets two names at once (the shortcut from module 01's swap). The `screen` lines are a slide tool that does the drawing: in `screen.circle(x, y)` the dot means *the `circle` command that belongs to `screen`*. The physics is ordinary Python.
+Every animation, every simulation, every game is this shape: **change the numbers a tiny bit, draw them, repeat.** The *repeat* is a **loop**: `range(240)` counts 0, 1, 2, … 239, so lines 7–15 run 240 times, and each pass draws one frame. `x, y = 20, 30` sets two names at once (the shortcut from module 01's swap). The `screen` lines come from our `slide_tools` module and do the drawing: in `screen.circle(x, y)` the dot means *the `circle` command that belongs to `screen`*. The physics is ordinary Python.
 
 ```{python}
 #| output: asis
@@ -157,7 +157,7 @@ while bounces < 3:
         y = 270
         v = -0.8 * v
         bounces = bounces + 1
-    # slide tool: draw this frame
+    # draw (slide_tools)
     screen.circle(200, y)
     screen.frame()
 """
@@ -217,7 +217,7 @@ for row in range(3):
     for col in range(4):
         x = 60 + col * 90
         y = 60 + row * 90
-        # slide tool
+        # draw (slide_tools)
         screen.dot(x, y)
         screen.frame(8)
 """
@@ -251,7 +251,7 @@ for frame in range(240):
     if y > 270:
         y = 270
         v = -0.8 * v
-    # slide tool: draw this frame
+    # draw (slide_tools)
     screen.circle(x, y)
     screen.frame()
 screen
@@ -274,7 +274,7 @@ for frame in range(600):
     if y > 270:
         y = 270
         v = -0.8 * v
-    # slide tool: draw this frame
+    # draw (slide_tools)
     screen.circle(x, y)
     screen.frame()
 screen
