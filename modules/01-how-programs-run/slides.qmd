@@ -367,7 +367,9 @@ Every line of the recipe is right there to read. What we leave for module 06 is 
 What does this draw?
 :::
 
-```python
+```{python}
+#| output: asis
+FUN = """
 from turtle import *
 
 def turn_angle(n):
@@ -381,11 +383,15 @@ def triangle(size):
     left(a)
     forward(size)
     left(a)
+
+triangle(120)
+"""
+r, _ = trace(FUN, speed=6, height=260, display_width=380)
+print(":::: {.columns}\n::: {.column width=\"45%\"}\n```python\n" + FUN.strip() + "\n```\n:::\n"
+      "::: {.column width=\"55%\"}\n. . .\n\n```{=html}\n" + r.html("auto") + "\n```\n\n"
+      "An equilateral triangle: `triangle` calls `turn_angle(3)`, which returns `120.0`, so every turn is 120°. "
+      "You build big things from small ones you've already checked.\n:::\n::::")
 ```
-
-. . .
-
-An equilateral triangle: `triangle` calls `turn_angle(3)`, which returns `120.0`. You build big things from small ones you've already checked.
 
 ## Functions that compute {.smaller}
 
