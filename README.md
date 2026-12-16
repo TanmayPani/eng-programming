@@ -105,7 +105,7 @@ the browser, so a slide's demo is produced by exactly the code shown next to it:
 
 Keep the student's code ordinary Python: `slide_tools` calls go at the edge (an import at the top,
 one `show_…` call at the end). Where drawing has to happen inside a loop, put it in its own group under
-a `# draw (slide_tools)` comment. Module 01's "Loading tools: `import`" slide presents `slide_tools`
+a `# draw (slide_tools)` comment. Module 01's "Loading and using tools" slide presents `slide_tools`
 as a module students load (like `turtle`) to run the visualisations; it may be distributed to them
 later, so never describe it as existing only in the slides.
 
